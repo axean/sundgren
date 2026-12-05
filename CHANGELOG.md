@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Fixed
+
+- VS Code History panel: with authors unticked in Authors, the Branches list shows only branches by
+  the authors still shown, and All, First N, Local and Remote act on those ([#64]).
+
 ## [3.0.0] - 2026-12-05
 
 ### Changed
@@ -132,3 +137,4 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 [#53]: https://github.com/axean/sundgren/pull/53
 [#57]: https://github.com/axean/sundgren/pull/57
 [#59]: https://github.com/axean/sundgren/pull/59
+[#64]: https://github.com/axean/sundgren/pull/64
