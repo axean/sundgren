@@ -20,8 +20,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - No more preview or prototype labels: not on the Marketplace, in the docs, or in `sundgren --help`
   ([#53]).
-- The docs' History demo shows each branch's stage and state, and its commits' files and lines
-  changed, from git output recorded with the demo ([#53]).
+- The docs' History demo shows its commits' files and lines changed, from git output recorded with
+  the demo ([#53]).
 
 ## [2.1.0] - 2026-11-07
 
@@ -43,13 +43,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - VS Code History panel: redraws by itself when a branch, tag or HEAD moves. It checks the refs
   every `sundgren.historyRefresh` seconds (5; 0 turns it off) while it shows, and runs
   `sundgren graph` again only when they changed. The scroll position and selection stay ([#50]).
-- VS Code History panel: lane labels show the branch's stage and state as symbols, in named
-  columns: Branch, Counts, Stage, State. The stage (Draft, Loose, Steady, Budding, Lagging,
-  Tangled, Remote, Done) comes from whether the branch is merged into the base and how it stands
-  against its remote branch, coloured by how much it asks for attention. The state shows those
-  facts in three slots: merged or not, the remote branch, the work tree. They replace the label's
-  local/remote column and its badges. A circled ? next to the column names explains each symbol
-  ([#51]).
 
 ### Changed
 
@@ -136,7 +129,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 [#47]: https://github.com/axean/sundgren/pull/47
 [#49]: https://github.com/axean/sundgren/pull/49
 [#50]: https://github.com/axean/sundgren/pull/50
-[#51]: https://github.com/axean/sundgren/pull/51
 [#53]: https://github.com/axean/sundgren/pull/53
 [#57]: https://github.com/axean/sundgren/pull/57
 [#59]: https://github.com/axean/sundgren/pull/59

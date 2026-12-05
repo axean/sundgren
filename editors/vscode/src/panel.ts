@@ -234,12 +234,6 @@ export class HistoryPanel {
         this.stats = { ...this.stats, ...message.stats };
         break;
       }
-      case "states": {
-        if (this.setup !== undefined) {
-          this.setup = { ...this.setup, states: message.states };
-        }
-        break;
-      }
       default: {
         this.last = message;
       }

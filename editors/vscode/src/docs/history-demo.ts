@@ -11,7 +11,6 @@ import {
   followTheme,
   picker,
   post,
-  recordedStates,
   recordedStats,
   standIn,
   type DemoGraphs,
@@ -96,8 +95,7 @@ function start(demo: DemoGraphs): void {
     const message = parseFromPage(value);
     switch (message?.type) {
       case "ready": {
-        const states = demo.git === undefined ? [] : recordedStates(demo.git);
-        send({ type: "setup", base: BASE, view: current, step: demo.page, states });
+        send({ type: "setup", base: BASE, view: current, step: demo.page });
         answer(current);
         break;
       }
