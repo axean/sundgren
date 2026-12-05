@@ -310,44 +310,6 @@
   }
 
   // src/git-output.ts
-  function parseTrack(track) {
-    if (track === "gone") {
-      return { isGone: true };
-    }
-    const ahead = /ahead (\d+)/u.exec(track)?.[1];
-    const behind = /behind (\d+)/u.exec(track)?.[1];
-    return {
-      ahead: ahead === void 0 ? 0 : Number(ahead),
-      behind: behind === void 0 ? 0 : Number(behind)
-    };
-  }
-  function parseBranchStates(output) {
-    const local = [];
-    const remote = [];
-    for (const line of output.split("\n")) {
-      const [ref = "", upstream = "", track = "", worktree = ""] = line.split("\0", 4);
-      if (ref.startsWith("refs/heads/")) {
-        local.push({
-          name: ref.slice("refs/heads/".length),
-          isRemote: false,
-          ...upstream !== "" && { upstream, ...parseTrack(track) },
-          ...worktree !== "" && { worktree }
-        });
-      } else if (ref.startsWith("refs/remotes/") && !ref.endsWith("/HEAD")) {
-        remote.push(ref.slice("refs/remotes/".length));
-      }
-    }
-    const tracked = new Set(local.map((branch) => branch.upstream));
-    return [
-      ...local,
-      ...remote.filter((name) => !tracked.has(name)).map((name) => ({ name, isRemote: true }))
-    ];
-  }
-  function parseChanges(output) {
-    const lines = output.split("\n").filter((line) => line !== "");
-    const untracked = lines.filter((line) => line.startsWith("??")).length;
-    return { changed: lines.length - untracked, untracked };
-  }
   function rawKind(line) {
     const status = /^:\S+ \S+ \S+ \S+ ([A-Z])/u.exec(line)?.[1];
     if (status === void 0) {
@@ -389,31 +351,15 @@
   }
 
   // src/docs/host.ts
-  function recordedStates(git) {
-    return parseBranchStates(git.states).map((branch) => {
-      const status = branch.worktree === void 0 ? void 0 : git.status[branch.worktree];
-      return status === void 0 ? branch : { ...branch, changes: parseChanges(status) };
-    });
-  }
   function recordedStats(git) {
-    return Object.fromEntries(parseNumstats(git.numstat ?? ""));
+    return Object.fromEntries(parseNumstats(git.numstat));
   }
   function parseRecordedGit(value) {
     if (!isObject3(value)) {
       return void 0;
     }
-    const { states, status, numstat } = value;
-    if (typeof states !== "string" || !isObject3(status)) {
-      return void 0;
-    }
-    const texts = Object.entries(status).filter(
-      (entry) => typeof entry[1] === "string"
-    );
-    return {
-      states,
-      status: Object.fromEntries(texts),
-      ...typeof numstat === "string" && { numstat }
-    };
+    const { numstat } = value;
+    return typeof numstat === "string" ? { numstat } : void 0;
   }
   function isObject3(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -636,8 +582,7 @@
       const message = parseFromPage(value);
       switch (message?.type) {
         case "ready": {
-          const states = demo2.git === void 0 ? [] : recordedStates(demo2.git);
-          send({ type: "setup", base: BASE, view: current, step: demo2.page, states });
+          send({ type: "setup", base: BASE, view: current, step: demo2.page });
           answer(current);
           break;
         }
