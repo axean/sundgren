@@ -165,3 +165,24 @@ body > .sy-container {
 .sy-foot {
   margin-top: auto;
 }
+
+/* The changelog (docs/changelog.md): each release is a card, so releases stand apart. */
+.sy-page article.yue section#changelog > section {
+  margin: 1.5rem 0;
+  padding: 0.25rem 1.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hover);
+}
+.sy-page article.yue section#changelog > section > h2 {
+  margin-top: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.sy-page article.yue section#changelog > section h3 {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
