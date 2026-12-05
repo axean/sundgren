@@ -7,18 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
-### Removed
-
-- `sundgren contain`, `relate-repos`, `origin` and `outline`; `graph` is the only command.
-- `sundgren graph --like`, `--fuzzy`, `--compare-repo` and `--name`.
-- VS Code: Show Containment, Inspect, Show Origin, Show Outline, and Show History With Another
-  Repository. Show History is the only command; the status bar tree opens it.
-- VS Code History panel: Show "Like a branch…".
-
 ### Changed
 
-- `sundgren graph --format json` prints `sundgren.graph/4`: no `threshold`, `other`, `show.like`,
-  lane `score` or commit `marks`, and no mode `like`.
+- sundgren is a git history viewer only: **sundgren: Show History** in VS Code, `sundgren graph`
+  on the command line. The status bar tree opens Show History.
+- `sundgren graph --format json` prints `sundgren.graph/4`.
 
 ## [2.1.1] - 2026-11-07
 
@@ -115,8 +108,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- sundgren is now a git history visualizer. The coverage delta tool (`sundgren run`, `diff`,
-  `presets`, `ingest`) and the extension's "pluck a test" are removed ([#23]).
+- sundgren is now a git history visualizer ([#23]).
 
 ### Added
 
