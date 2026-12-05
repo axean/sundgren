@@ -243,9 +243,12 @@
   function isBranchNames(value) {
     return Array.isArray(value) && value.every((name) => isBranchName(name));
   }
+  function isEmails(value) {
+    return Array.isArray(value) && value.every((email) => isBranchName(email));
+  }
   function parseView(value) {
-    const { show, branches, commits, pins, hides, since, until } = value;
-    if (!isShowMode(show) || !isCount2(branches) || branches > MAX_BRANCHES || !isCount2(commits) || commits < 1 || !isBranchNames(pins) || !isBranchNames(hides) || !isTimeOrMissing(since) || !isTimeOrMissing(until)) {
+    const { show, branches, commits, pins, hides, hideAuthors, since, until } = value;
+    if (!isShowMode(show) || !isCount2(branches) || branches > MAX_BRANCHES || !isCount2(commits) || commits < 1 || !isBranchNames(pins) || !isBranchNames(hides) || hideAuthors !== void 0 && !isEmails(hideAuthors) || !isTimeOrMissing(since) || !isTimeOrMissing(until)) {
       return void 0;
     }
     return {
@@ -255,6 +258,7 @@
       commits,
       pins,
       hides,
+      ...hideAuthors !== void 0 && { hideAuthors },
       ...since !== void 0 && { since },
       ...until !== void 0 && { until }
     };
@@ -587,13 +591,14 @@
           break;
         }
         case "view": {
-          const { show, branches, commits, pins, hides, since, until } = message;
+          const { show, branches, commits, pins, hides, hideAuthors, since, until } = message;
           run({
             show,
             branches,
             commits,
             pins,
             hides,
+            ...hideAuthors !== void 0 && { hideAuthors },
             ...since !== void 0 && { since },
             ...until !== void 0 && { until }
           });

@@ -158,8 +158,9 @@ adheres to <a class="reference external" href="https://semver.org/spec/v2.0.0.ht
 <section id="fixed">
 <h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>VS Code History panel: with authors unticked in Authors, the Branches list shows only branches by
-the authors still shown, and All, First N, Local and Remote act on those (<a class="reference external" href="https://github.com/axean/sundgren/pull/64">#64</a>).</p></li>
+<li><p>VS Code History panel: unticking authors in Authors also leaves out branches with no commits of
+their own by anyone still ticked, on the map and in Branches, so its buttons act only on the
+rest. <code class="docutils literal notranslate"><span class="pre">sundgren</span> <span class="pre">graph</span> <span class="pre">--hide-author</span> <span class="pre">EMAIL</span></code> does the same (<a class="reference external" href="https://github.com/axean/sundgren/pull/64">#64</a>).</p></li>
 </ul>
 </section>
 </section>

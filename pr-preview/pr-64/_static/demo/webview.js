@@ -331,9 +331,6 @@ Click to pick another: an open folder's repository, one of its submodules, or th
     }
     return [...names].map(([email, name]) => ({ email, name, commits: counts.get(email) ?? 0 })).toSorted((a, b) => b.commits - a.commits || a.name.localeCompare(b.name));
   }
-  function hasShownAuthor(branch, hiddenAuthors) {
-    return hiddenAuthors.size === 0 || branch.authors.some((email) => !hiddenAuthors.has(email));
-  }
   function groups(first) {
     return [
       {
@@ -708,7 +705,6 @@ Click to pick another: an open folder's repository, one of its submodules, or th
     axisWidth: 0,
     popover: void 0,
     queries: /* @__PURE__ */ new Map(),
-    hiddenAuthors: /* @__PURE__ */ new Set(),
     stats: /* @__PURE__ */ new Map(),
     calendar: { month: 0, pending: void 0 }
   };
@@ -939,7 +935,7 @@ ${commit.body}
     const commit = commitAt2.get(row);
     if (commit !== void 0) {
       node.dataset["oid"] = commit.oid;
-      node.classList.toggle("filtered", state.hiddenAuthors.has(commit.email));
+      node.classList.toggle("filtered", hiddenAuthors().has(commit.email));
       node.title = commitSummary(commit);
       const index = foldStarts(graph).get(row);
       const fold = index === void 0 ? void 0 : graph.folds.at(index);
@@ -1043,7 +1039,7 @@ ${commit.body}
   }
   function thinRows(graph) {
     const thin = /* @__PURE__ */ new Set();
-    if (state.hiddenAuthors.size === 0) {
+    if (hiddenAuthors().size === 0) {
       return thin;
     }
     const folded = foldedIndices(graph);
@@ -1052,7 +1048,7 @@ ${commit.body}
       const index = starts.get(commit.row);
       const fold = index === void 0 || !folded.has(index) ? void 0 : graph.folds.at(index);
       const run = fold?.commits.map((at) => graph.commits.at(at)) ?? [commit];
-      if (run.every((each) => each !== void 0 && state.hiddenAuthors.has(each.email))) {
+      if (run.every((each) => each !== void 0 && hiddenAuthors().has(each.email))) {
         thin.add(commit.row);
       }
     }
@@ -1320,8 +1316,7 @@ ${commit.body}
       if (!isShowMode(value)) {
         return;
       }
-      const { branches, commits, pins, hides } = state.view;
-      ask({ show: value, branches, commits, pins, hides });
+      ask(withoutDates({ ...state.view, show: value }));
     });
     label.append(element("span", "control-label", "Show"), select2);
     return label;
@@ -1409,8 +1404,7 @@ ${commit.body}
   }
   function branchList(graph) {
     const query = (state.queries.get("branches") ?? "").trim().toLowerCase();
-    const shown = graph.branches.map((branch, rank) => ({ branch, rank })).filter(({ branch }) => hasShownAuthor(branch, state.hiddenAuthors));
-    const matches = shown.filter(({ branch }) => branch.name.toLowerCase().includes(query));
+    const matches = graph.branches.map((branch, rank) => ({ branch, rank })).filter(({ branch }) => branch.name.toLowerCase().includes(query));
     const first = state.view.branches;
     const buttons = element("div", "list-buttons");
     for (const group of groups(first)) {
@@ -1461,33 +1455,48 @@ ${commit.body}
     if (matches.length === 0) {
       items.append(element("div", "list-divider", "No branch matches."));
     }
-    const byOthers = graph.branches.length - shown.length;
-    if (byOthers > 0) {
-      items.append(
-        element(
-          "div",
-          "list-divider",
-          `${String(byOthers)} ${byOthers === 1 ? "branch" : "branches"} left out: no commits by the authors ticked in Authors.`
-        )
-      );
-    }
-    return [searchBox("branches", `Filter ${String(shown.length)} branches`), buttons, items];
+    return [
+      searchBox("branches", `Filter ${String(graph.branches.length)} branches`),
+      buttons,
+      items
+    ];
+  }
+  function viewWith(view, changes) {
+    const merged = { ...view, ...changes };
+    const { hideAuthors, since, until, ...rest } = merged;
+    return {
+      ...rest,
+      ...hideAuthors !== void 0 && hideAuthors.length > 0 && { hideAuthors },
+      ...since !== void 0 && { since },
+      ...until !== void 0 && { until }
+    };
+  }
+  function hiddenAuthors() {
+    return new Set(state.view.hideAuthors);
+  }
+  function listedAuthors(graph) {
+    const found = authorsOf(graph);
+    const listed = new Set(found.map((author) => author.email));
+    const gone = [...hiddenAuthors()].filter((email) => !listed.has(email)).map((email) => ({ email, name: email, commits: 0 }));
+    return [...found, ...gone];
   }
   function authorList(graph) {
     const query = (state.queries.get("authors") ?? "").trim().toLowerCase();
-    const all = authorsOf(graph);
+    const all = listedAuthors(graph);
     const matches = all.filter(
       (author) => author.name.toLowerCase().includes(query) || author.email.toLowerCase().includes(query)
     );
     const setHidden = (emails, isHidden) => {
+      const hidden = new Set(hiddenAuthors());
       for (const email of emails) {
         if (isHidden) {
-          state.hiddenAuthors.add(email);
+          hidden.add(email);
         } else {
-          state.hiddenAuthors.delete(email);
+          hidden.delete(email);
         }
       }
-      render();
+      const hideAuthors = [...hidden].toSorted((a, b) => a.localeCompare(b));
+      askSoon(viewWith(state.view, { hideAuthors }));
     };
     const buttons = element("div", "list-buttons");
     buttons.append(
@@ -1510,7 +1519,7 @@ ${commit.body}
       count.title = `${plural(author.commits, "commit")} on the page`;
       const item = listItem(
         author.email,
-        !state.hiddenAuthors.has(author.email),
+        !hiddenAuthors().has(author.email),
         element("span", "swatch-blank"),
         [
           element("span", "list-name", author.name),
@@ -1530,8 +1539,7 @@ ${commit.body}
     return [searchBox("authors", `Filter ${plural(all.length, "author")}`), buttons, items];
   }
   function withoutDates(view) {
-    const { show, branches, commits, pins, hides } = view;
-    return { show, branches, commits, pins, hides };
+    return viewWith(view, { since: void 0, until: void 0 });
   }
   function dateList(graph) {
     const { since, until } = state.view;
@@ -1672,7 +1680,7 @@ ${commit.body}
   }
   function filterButtons(graph) {
     const branches = graph === void 0 ? "\u2026" : `${String(shownCount(graph))} of ${String(graph.branches.length)}`;
-    const authors2 = graph === void 0 || state.hiddenAuthors.size === 0 ? "all" : `${String(authorsOf(graph).filter((author) => !state.hiddenAuthors.has(author.email)).length)} of ${String(authorsOf(graph).length)}`;
+    const authors2 = graph === void 0 || hiddenAuthors().size === 0 ? "all" : `${String(listedAuthors(graph).filter((author) => !hiddenAuthors().has(author.email)).length)} of ${String(listedAuthors(graph).length)}`;
     return [
       popoverButton(
         "branches",
@@ -1696,7 +1704,7 @@ ${commit.body}
     heading.append(element("span", "title", `History around ${state.base}`));
     if (graph !== void 0) {
       const shown = `${String(shownCount(graph))} of ${String(graph.branches.length)} branches`;
-      const full = graph.commits.filter((commit) => !state.hiddenAuthors.has(commit.email)).length;
+      const full = graph.commits.filter((commit) => !hiddenAuthors().has(commit.email)).length;
       const commits = full === graph.commits.length ? plural(full, "commit") : `${String(full)} of ${plural(graph.commits.length, "commit")}`;
       heading.append(element("span", "count", `${shown} \xB7 ${commits}`));
     }
@@ -1834,7 +1842,6 @@ ${commit.body}
         state.axisWidth = 0;
         state.popover = void 0;
         state.queries = /* @__PURE__ */ new Map();
-        state.hiddenAuthors = /* @__PURE__ */ new Set();
         state.stats = /* @__PURE__ */ new Map();
         break;
       }
