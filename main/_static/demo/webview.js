@@ -38,10 +38,7 @@
   function parseNamed(value) {
     return isObject(value) && isString(value["name"]) && isOid(value["oid"]) ? { name: value["name"], oid: value["oid"] } : void 0;
   }
-  function isNamed(value) {
-    return parseNamed(value) !== void 0;
-  }
-  var SHOW_MODES = /* @__PURE__ */ new Set(["local", "recent", "mine", "like"]);
+  var SHOW_MODES = /* @__PURE__ */ new Set(["local", "recent", "mine"]);
   var LANE_KINDS = /* @__PURE__ */ new Set(["reference", "local", "remote"]);
   var SIDES_ONLY = /* @__PURE__ */ new Set(["local", "remote"]);
   var NODES = /* @__PURE__ */ new Set(["commit", "connector"]);
@@ -58,12 +55,7 @@
     return NODES.has(value);
   }
   function parseShow(value) {
-    if (!isObject(value) || !isShowMode(value["mode"])) {
-      return void 0;
-    }
-    const like = new Optional(value["like"], isNamed);
-    const named = like.value === void 0 ? void 0 : parseNamed(like.value);
-    return like.isValid ? { mode: value["mode"], ...field("like", named) } : void 0;
+    return isObject(value) && isShowMode(value["mode"]) ? { mode: value["mode"] } : void 0;
   }
   function parsePage(value) {
     if (!isObject(value)) {
@@ -113,10 +105,9 @@
     const twin = new Optional(value["twin"], isCount);
     const remote = new Optional(value["remote"], isString);
     const only = new Optional(value["only"], isOnly);
-    const score = new Optional(value["score"], isNumber);
     const fork = new Optional(value["fork"], isOid);
     const before = new Optional(value["before"], isCount);
-    const options = [family, twin, remote, only, score, fork, before];
+    const options = [family, twin, remote, only, fork, before];
     if (basics === void 0 || options.some((option) => !option.isValid)) {
       return void 0;
     }
@@ -126,48 +117,15 @@
       ...field("twin", twin.value),
       ...field("remote", remote.value),
       ...field("only", only.value),
-      ...field("score", score.value),
       ...field("fork", fork.value),
       ...field("before", before.value)
     };
-  }
-  var MARK_KINDS = /* @__PURE__ */ new Set([
-    "copy-point",
-    "last-sync",
-    "newest-shared",
-    "sync-merge"
-  ]);
-  function isMarkKind(value) {
-    return MARK_KINDS.has(value);
-  }
-  function isSide(value) {
-    return value === "this" || value === "other";
-  }
-  function parseMark(value) {
-    if (!isObject(value) || !isMarkKind(value["kind"])) {
-      return void 0;
-    }
-    const side = new Optional(value["side"], isSide);
-    const count = new Optional(value["count"], isCount);
-    return side.isValid && count.isValid ? { kind: value["kind"], ...field("side", side.value), ...field("count", count.value) } : void 0;
-  }
-  function parseOther(value) {
-    if (!isObject(value)) {
-      return void 0;
-    }
-    const { name, repository } = value;
-    const base = parseNamed(value["base"]);
-    return base !== void 0 && isString(name) && isString(repository) ? { name, repository, base } : void 0;
   }
   function parseCommit(value) {
     if (!isObject(value)) {
       return void 0;
     }
     const { oid, parents, author, email, committed, subject, body, refs, row, lanes } = value;
-    const marks = value["marks"] === void 0 ? [] : parseAll(value["marks"], parseMark);
-    if (marks === void 0) {
-      return void 0;
-    }
     return isOid(oid) && isArrayOf(parents, isOid) && isString(author) && isString(email) && isNumber(committed) && Number.isSafeInteger(committed) && isString(subject) && isString(body) && isArrayOf(refs, isString) && isCount(row) && isArrayOf(lanes, isCount) ? {
       oid,
       parents,
@@ -178,8 +136,7 @@
       body,
       refs,
       row,
-      lanes,
-      ...marks.length > 0 && { marks }
+      lanes
     } : void 0;
   }
   function parseFold(value) {
@@ -239,10 +196,10 @@
     );
   }
   function parseGraph(value) {
-    if (!isObject(value) || value["schema"] !== "sundgren.graph/3") {
+    if (!isObject(value) || value["schema"] !== "sundgren.graph/4") {
       return void 0;
     }
-    const { repository, threshold } = value;
+    const { repository } = value;
     const branches = parseAll(value["branches"], parseBranch);
     const base = parseNamed(value["base"]);
     const show = parseShow(value["show"]);
@@ -251,24 +208,20 @@
     const commits = parseAll(value["commits"], parseCommit);
     const folds = parseAll(value["folds"], parseFold);
     const grid = parseGrid(value["grid"]);
-    const hasOther = value["other"] !== void 0;
-    const other = hasOther ? parseOther(value["other"]) : void 0;
-    if (branches === void 0 || base === void 0 || show === void 0 || page === void 0 || lanes === void 0 || commits === void 0 || folds === void 0 || grid === void 0 || !isString(repository) || !isNumber(threshold) || hasOther && other === void 0) {
+    if (branches === void 0 || base === void 0 || show === void 0 || page === void 0 || lanes === void 0 || commits === void 0 || folds === void 0 || grid === void 0 || !isString(repository)) {
       return void 0;
     }
     const graph = {
-      schema: "sundgren.graph/3",
+      schema: "sundgren.graph/4",
       repository,
       base,
       show,
-      threshold,
       page,
       branches,
       lanes,
       commits,
       folds,
-      grid,
-      ...field("other", other)
+      grid
     };
     return isConsistent(graph) ? graph : void 0;
   }
@@ -491,9 +444,6 @@
     }
     return node;
   }
-  function percent(value) {
-    return value === void 0 ? "\u2013" : `${String(Math.round(value * 100))}%`;
-  }
   function short(oid) {
     return oid.slice(0, 7);
   }
@@ -533,11 +483,6 @@
     const help = `${repository}
 Click to pick another: an open folder's repository, one of its submodules, or the active file's.`;
     return [controlButton("Repository", name, help, onClick)];
-  }
-  function badge(tone, text, help) {
-    const node = element("span", `badge ${tone}`, text);
-    node.title = help;
-    return node;
   }
   function markSpan(mark) {
     const node = element("span", `mark-${mark.tone}`, mark.text);
@@ -809,14 +754,11 @@ Click to pick another: an open folder's repository, one of its submodules, or th
       }
     }
     const isThin = (row) => thin.has(row) && !labels.has(row);
-    const marked = new Set(
-      graph.commits.filter((commit) => (commit.marks?.length ?? 0) > 0).map((commit) => commit.row)
-    );
     const tops = [];
     const heights = [];
     let top = 0;
     for (let row = 0; row < graph.grid.height; row++) {
-      const lines = (labels.get(row)?.length ?? 0) + (marked.has(row) && labels.has(row) ? 1 : 0);
+      const lines = labels.get(row)?.length ?? 0;
       let height = tall.has(row) ? ROW_HEIGHT * Math.max(1, lines) : 0;
       if (!hidden.has(row) && (!tall.has(row) || isThin(row))) {
         height = SPACER_HEIGHT;
@@ -987,7 +929,6 @@ Click to pick another: an open folder's repository, one of its submodules, or th
   var COUNTS_CH = 9;
   var STAGE_CH = 5;
   var STATE_CH = 7;
-  var SCORE_CH = 5;
   var LABEL_GAPS = 4 * 8;
   var STAT_WIDTH = 200;
   var HASH_WIDTH = 7 * CH;
@@ -1075,10 +1016,6 @@ Click to pick another: an open folder's repository, one of its submodules, or th
     }
     if (lane.only === "remote") {
       parts.push("Only on the remote.");
-    }
-    const like = graph.show.like?.name;
-    if (like !== void 0 && lane.score !== void 0) {
-      parts.push(`${percent(lane.score)} of its work is in ${like}.`);
     }
     if (lane.before !== void 0) {
       parts.push(`It goes on below the page: ${plural(lane.before, "older commit")} of its own.`);
@@ -1226,58 +1163,8 @@ ${commit.body}
       stage.append(markSpan(stageMark(lane, branch)));
       facts.append(...stateMarks(lane, branch).map((mark) => markSpan(mark)));
     }
-    const score = lane.score === void 0 || graph.show.like === void 0 ? "" : percent(lane.score);
-    label.append(name, counts, stage, facts, element("span", "lane-score", score));
+    label.append(name, counts, stage, facts);
     return label;
-  }
-  function sideBase(graph, mark) {
-    return mark.side === "other" && graph.other !== void 0 ? graph.other.base.name : graph.base.name;
-  }
-  function markBadge(graph, mark) {
-    const other = graph.other?.base.name ?? "the other repository";
-    const base = sideBase(graph, mark);
-    const across = mark.side === "other" ? graph.base.name : other;
-    switch (mark.kind) {
-      case "copy-point": {
-        const who = mark.side === "other" ? graph.other?.name ?? base : base;
-        return badge(
-          "warn",
-          `${who} left here`,
-          `Copy point: ${base} left ${across} here, the last commit of its first-parent chain that ${across} has.`
-        );
-      }
-      case "last-sync": {
-        return badge(
-          "good",
-          "last sync",
-          `The merge base of ${graph.base.name} and ${other}: the newest commit both have.`
-        );
-      }
-      case "newest-shared": {
-        return badge(
-          "muted",
-          "newest shared",
-          "The newest commit both repositories have, on their bases or not."
-        );
-      }
-      case "sync-merge": {
-        const count = mark.count ?? 0;
-        return badge(
-          "good",
-          `sync +${String(count)}`,
-          `Merged ${plural(count, "commit")} of ${across} into ${base}.`
-        );
-      }
-    }
-  }
-  function markBadges(graph, commit) {
-    const marks = commit.marks ?? [];
-    if (marks.length === 0) {
-      return [];
-    }
-    const node = element("span", "mark-badges badges");
-    node.append(...marks.map((mark) => markBadge(graph, mark)));
-    return [node];
   }
   function refChips(graph, commit) {
     const drawn = new Set(graph.lanes.flatMap((lane) => [lane.name, lane.remote ?? lane.name]));
@@ -1317,7 +1204,6 @@ ${commit.body}
     const author = element("span", "author");
     const commit = commitAt2.get(row);
     if (commit !== void 0) {
-      refs.append(...markBadges(graph, commit));
       node.dataset["oid"] = commit.oid;
       node.classList.toggle("filtered", state.hiddenAuthors.has(commit.email));
       node.title = commitSummary(commit);
@@ -1439,7 +1325,7 @@ ${commit.body}
     return thin;
   }
   function refsWidth() {
-    return (state.nameChars + COUNTS_CH + STAGE_CH + STATE_CH + SCORE_CH) * CH + LABEL_GAPS;
+    return (state.nameChars + COUNTS_CH + STAGE_CH + STATE_CH) * CH + LABEL_GAPS;
   }
   function narrowRefsWidth() {
     return (state.nameChars + COUNTS_CH) * CH + LABEL_GAPS / 4 + 16;
@@ -1682,19 +1568,6 @@ ${commit.body}
     if (graph.grid.cells.some((cell) => cell.node === "connector")) {
       node.append(legendItem(connectorSwatch(), "goes on in older history"));
     }
-    const marks = graph.commits.flatMap((commit) => commit.marks ?? []);
-    const meanings = [
-      ["copy-point", "copy point: where that base left the other"],
-      ["last-sync", "newest commit both bases have"],
-      ["newest-shared", "newest commit both repositories have"],
-      ["sync-merge", "merged commits of the other base"]
-    ];
-    for (const [kind, meaning] of meanings) {
-      const first = marks.find((mark) => mark.kind === kind);
-      if (first !== void 0) {
-        node.append(legendItem(markBadge(graph, first), meaning));
-      }
-    }
     return node;
   }
   function ask(view) {
@@ -1714,21 +1587,13 @@ ${commit.body}
     for (const [value, text] of Object.entries(SHOW_TEXT)) {
       option(value, text);
     }
-    if (state.view.like !== void 0) {
-      option("like", `Like ${state.view.like}`);
-    }
-    option("pick", "Like a branch\u2026");
     select2.addEventListener("change", () => {
       const value = select2.value;
-      if (value === "pick") {
-        select2.value = state.view.show;
-        send({ type: "choose", control: "like" });
-      } else if (value !== "like" && isShowMode(value)) {
-        const { branches, commits, pins, hides } = state.view;
-        ask({ show: value, branches, commits, pins, hides });
-      } else if (state.view.like !== void 0) {
-        ask({ ...state.view, show: "like" });
+      if (!isShowMode(value)) {
+        return;
       }
+      const { branches, commits, pins, hides } = state.view;
+      ask({ show: value, branches, commits, pins, hides });
     });
     label.append(element("span", "control-label", "Show"), select2);
     return label;
@@ -1930,8 +1795,8 @@ ${commit.body}
     return [searchBox("authors", `Filter ${plural(all.length, "author")}`), buttons, items];
   }
   function withoutDates(view) {
-    const { show, like, branches, commits, pins, hides } = view;
-    return { show, ...like !== void 0 && { like }, branches, commits, pins, hides };
+    const { show, branches, commits, pins, hides } = view;
+    return { show, branches, commits, pins, hides };
   }
   function dateList(graph) {
     const { since, until } = state.view;
@@ -2256,7 +2121,7 @@ ${commit.body}
         state.isRunning = false;
         state.progress = "";
         state.graph = graph;
-        state.error = graph === void 0 ? "This isn't a sundgren.graph/3 document." : void 0;
+        state.error = graph === void 0 ? "This isn't a sundgren.graph/4 document." : void 0;
         if (graph !== void 0 && ticking.timer === void 0) {
           const listed = new Set(graph.branches.map((branch) => branch.name));
           state.view = {

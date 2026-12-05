@@ -34,10 +34,7 @@
   function parseNamed(value) {
     return isObject(value) && isString(value["name"]) && isOid(value["oid"]) ? { name: value["name"], oid: value["oid"] } : void 0;
   }
-  function isNamed(value) {
-    return parseNamed(value) !== void 0;
-  }
-  var SHOW_MODES = /* @__PURE__ */ new Set(["local", "recent", "mine", "like"]);
+  var SHOW_MODES = /* @__PURE__ */ new Set(["local", "recent", "mine"]);
   var LANE_KINDS = /* @__PURE__ */ new Set(["reference", "local", "remote"]);
   var SIDES_ONLY = /* @__PURE__ */ new Set(["local", "remote"]);
   var NODES = /* @__PURE__ */ new Set(["commit", "connector"]);
@@ -54,12 +51,7 @@
     return NODES.has(value);
   }
   function parseShow(value) {
-    if (!isObject(value) || !isShowMode(value["mode"])) {
-      return void 0;
-    }
-    const like = new Optional(value["like"], isNamed);
-    const named = like.value === void 0 ? void 0 : parseNamed(like.value);
-    return like.isValid ? { mode: value["mode"], ...field("like", named) } : void 0;
+    return isObject(value) && isShowMode(value["mode"]) ? { mode: value["mode"] } : void 0;
   }
   function parsePage(value) {
     if (!isObject(value)) {
@@ -109,10 +101,9 @@
     const twin = new Optional(value["twin"], isCount);
     const remote = new Optional(value["remote"], isString);
     const only = new Optional(value["only"], isOnly);
-    const score = new Optional(value["score"], isNumber);
     const fork = new Optional(value["fork"], isOid);
     const before = new Optional(value["before"], isCount);
-    const options = [family, twin, remote, only, score, fork, before];
+    const options = [family, twin, remote, only, fork, before];
     if (basics === void 0 || options.some((option) => !option.isValid)) {
       return void 0;
     }
@@ -122,48 +113,15 @@
       ...field("twin", twin.value),
       ...field("remote", remote.value),
       ...field("only", only.value),
-      ...field("score", score.value),
       ...field("fork", fork.value),
       ...field("before", before.value)
     };
-  }
-  var MARK_KINDS = /* @__PURE__ */ new Set([
-    "copy-point",
-    "last-sync",
-    "newest-shared",
-    "sync-merge"
-  ]);
-  function isMarkKind(value) {
-    return MARK_KINDS.has(value);
-  }
-  function isSide(value) {
-    return value === "this" || value === "other";
-  }
-  function parseMark(value) {
-    if (!isObject(value) || !isMarkKind(value["kind"])) {
-      return void 0;
-    }
-    const side = new Optional(value["side"], isSide);
-    const count = new Optional(value["count"], isCount);
-    return side.isValid && count.isValid ? { kind: value["kind"], ...field("side", side.value), ...field("count", count.value) } : void 0;
-  }
-  function parseOther(value) {
-    if (!isObject(value)) {
-      return void 0;
-    }
-    const { name, repository } = value;
-    const base = parseNamed(value["base"]);
-    return base !== void 0 && isString(name) && isString(repository) ? { name, repository, base } : void 0;
   }
   function parseCommit(value) {
     if (!isObject(value)) {
       return void 0;
     }
     const { oid, parents, author, email, committed, subject, body, refs, row, lanes } = value;
-    const marks = value["marks"] === void 0 ? [] : parseAll(value["marks"], parseMark);
-    if (marks === void 0) {
-      return void 0;
-    }
     return isOid(oid) && isArrayOf(parents, isOid) && isString(author) && isString(email) && isNumber(committed) && Number.isSafeInteger(committed) && isString(subject) && isString(body) && isArrayOf(refs, isString) && isCount(row) && isArrayOf(lanes, isCount) ? {
       oid,
       parents,
@@ -174,8 +132,7 @@
       body,
       refs,
       row,
-      lanes,
-      ...marks.length > 0 && { marks }
+      lanes
     } : void 0;
   }
   function parseFold(value) {
@@ -235,10 +192,10 @@
     );
   }
   function parseGraph(value) {
-    if (!isObject(value) || value["schema"] !== "sundgren.graph/3") {
+    if (!isObject(value) || value["schema"] !== "sundgren.graph/4") {
       return void 0;
     }
-    const { repository, threshold } = value;
+    const { repository } = value;
     const branches = parseAll(value["branches"], parseBranch);
     const base = parseNamed(value["base"]);
     const show = parseShow(value["show"]);
@@ -247,53 +204,32 @@
     const commits = parseAll(value["commits"], parseCommit);
     const folds = parseAll(value["folds"], parseFold);
     const grid = parseGrid(value["grid"]);
-    const hasOther = value["other"] !== void 0;
-    const other = hasOther ? parseOther(value["other"]) : void 0;
-    if (branches === void 0 || base === void 0 || show === void 0 || page === void 0 || lanes === void 0 || commits === void 0 || folds === void 0 || grid === void 0 || !isString(repository) || !isNumber(threshold) || hasOther && other === void 0) {
+    if (branches === void 0 || base === void 0 || show === void 0 || page === void 0 || lanes === void 0 || commits === void 0 || folds === void 0 || grid === void 0 || !isString(repository)) {
       return void 0;
     }
     const graph = {
-      schema: "sundgren.graph/3",
+      schema: "sundgren.graph/4",
       repository,
       base,
       show,
-      threshold,
       page,
       branches,
       lanes,
       commits,
       folds,
-      grid,
-      ...field("other", other)
+      grid
     };
     return isConsistent(graph) ? graph : void 0;
   }
 
   // src/messages.ts
   var MAX_BRANCHES = 30;
-  var CONTROLS = /* @__PURE__ */ new Set([
-    "repository",
-    "base",
-    "target",
-    "comments",
-    "like",
-    "other",
-    "refs"
-  ]);
+  var CONTROLS = /* @__PURE__ */ new Set(["repository", "base"]);
   function isObject2(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
-  function isLine(value) {
-    return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
-  }
   function isOid2(value) {
     return typeof value === "string" && /^[\da-f]{4,64}$/u.test(value);
-  }
-  function isPath(value) {
-    return typeof value === "string" && value !== "" && !value.includes("\0");
-  }
-  function isRevision(value) {
-    return isObject2(value) && isOid2(value["oid"]) && isPath(value["path"]);
   }
   function isCount2(value) {
     return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -308,11 +244,11 @@
     return Array.isArray(value) && value.every((name) => isBranchName(name));
   }
   function parseView(value) {
-    const { show, like, branches, commits, pins, hides, since, until } = value;
+    const { show, branches, commits, pins, hides, since, until } = value;
     if (!isShowMode(show) || !isCount2(branches) || branches > MAX_BRANCHES || !isCount2(commits) || commits < 1 || !isBranchNames(pins) || !isBranchNames(hides) || !isTimeOrMissing(since) || !isTimeOrMissing(until)) {
       return void 0;
     }
-    const view = {
+    return {
       type: "view",
       show,
       branches,
@@ -322,10 +258,6 @@
       ...since !== void 0 && { since },
       ...until !== void 0 && { until }
     };
-    if (like === void 0) {
-      return show === "like" ? void 0 : view;
-    }
-    return isBranchName(like) ? { ...view, like } : void 0;
   }
   function parseSelection(value) {
     if (!isObject2(value)) {
@@ -337,43 +269,8 @@
     }
     return kind === "lane" && typeof name === "string" && name !== "" ? { kind, name } : void 0;
   }
-  function parseInspect(value) {
-    const { branch, path, line } = value;
-    if (typeof branch !== "string" || branch === "") {
-      return void 0;
-    }
-    if (path !== void 0 && !isPath(path)) {
-      return void 0;
-    }
-    if (line !== void 0 && !isLine(line)) {
-      return void 0;
-    }
-    return {
-      type: "inspect",
-      branch,
-      ...path !== void 0 && { path },
-      ...line !== void 0 && { line }
-    };
-  }
-  function parseOpen(value) {
-    const { revision, line } = value;
-    if (!isRevision(revision)) {
-      return void 0;
-    }
-    if (line === void 0) {
-      return { type: "open", revision };
-    }
-    return isLine(line) ? { type: "open", revision, line } : void 0;
-  }
   function parseHistoryMessage(value) {
     switch (value["type"]) {
-      case "history": {
-        const { branch } = value;
-        if (branch === void 0) {
-          return { type: "history" };
-        }
-        return typeof branch === "string" && branch !== "" ? { type: "history", branch } : void 0;
-      }
       case "view": {
         return parseView(value);
       }
@@ -402,19 +299,9 @@
         const { oid, rows } = value;
         return typeof oid === "string" && typeof rows === "number" ? { type: "rendered", oid, rows } : void 0;
       }
-      case "reveal": {
-        const { line } = value;
-        return isLine(line) ? { type: "reveal", line } : void 0;
-      }
       case "choose": {
         const { control } = value;
         return typeof control === "string" && CONTROLS.has(control) ? { type: "choose", control } : void 0;
-      }
-      case "inspect": {
-        return parseInspect(value);
-      }
-      case "open": {
-        return parseOpen(value);
       }
       default: {
         return parseHistoryMessage(value);
@@ -515,7 +402,7 @@
     if (!isObject3(value)) {
       return void 0;
     }
-    const { states, status, numstat, merged } = value;
+    const { states, status, numstat } = value;
     if (typeof states !== "string" || !isObject3(status)) {
       return void 0;
     }
@@ -525,8 +412,7 @@
     return {
       states,
       status: Object.fromEntries(texts),
-      ...typeof numstat === "string" && { numstat },
-      ...typeof merged === "string" && { merged }
+      ...typeof numstat === "string" && { numstat }
     };
   }
   function isObject3(value) {
@@ -650,7 +536,7 @@
   // src/docs/history-views.ts
   var DAY = 86400;
   function modeOf(view) {
-    return view.show[0] === "--like" ? "like" : view.show[1] ?? "";
+    return view.show[1] ?? "";
   }
   function alike(a, b) {
     const all = /* @__PURE__ */ new Set([...a, ...b]);
@@ -733,11 +619,6 @@
         answer(view);
       }, RUN_MS);
     };
-    const likes = [
-      ...new Set(
-        demo2.graphs.filter((made) => modeOf(made) === "like").map((made) => made.show[1] ?? "")
-      )
-    ];
     const choose = (control) => {
       if (control === "base") {
         picker(
@@ -748,16 +629,6 @@
             run(current);
           },
           "The demo has views of one base; in VS Code, any branch."
-        );
-      } else if (control === "like") {
-        picker(
-          "Like: show the branches whose work is most found in this one",
-          likes,
-          current.like,
-          (like) => {
-            run({ ...current, show: "like", like });
-          },
-          "The demo ranks by these; in VS Code, any branch."
         );
       }
     };
@@ -771,10 +642,9 @@
           break;
         }
         case "view": {
-          const { show, like, branches, commits, pins, hides, since, until } = message;
+          const { show, branches, commits, pins, hides, since, until } = message;
           run({
             show,
-            ...like !== void 0 && { like },
             branches,
             commits,
             pins,

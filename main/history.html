@@ -28,7 +28,7 @@
   </head>
 <body><div class="announcement">
     <div class="announcement-inner">
-      <p><span class="sg-main"><strong>PREVIEW:</strong> docs for <a href="https://github.com/axean/sundgren/tree/main">main</a> at <a href="https://github.com/axean/sundgren/commit/bbf7ba2ad4c9e405349e350f82298ae59ccdb496">bbf7ba2</a>, with changes that aren't released yet</span></p>
+      <p><span class="sg-main"><strong>PREVIEW:</strong> docs for <a href="https://github.com/axean/sundgren/tree/main">main</a> at <a href="https://github.com/axean/sundgren/commit/70cd796f3a287c1217214b891f808888ab3c8531">70cd796</a>, with changes that aren't released yet</span></p>
       <button class="announcement-close" aria-label="Close announcement">
         <i class="i-lucide close"></i>
       </button>
@@ -42,7 +42,7 @@
       <strong>sundgren</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="features.html">Features</a></li><li class="link"><a href="changelog.html">Changelog</a></li>
+      <nav class="sy-head-links"><ul><li class="link"><a href="#">History</a></li><li class="link"><a href="changelog.html">Changelog</a></li>
       <li class="link"><a class="js-menu" href="development.html" id="nav-trigger-3" aria-controls="nav-children-3">
             <span>Development</span>
             <i class="i-lucide chevron-down"></i>
@@ -153,10 +153,9 @@ like a circuit board. This is that panel, on a made-up repository:</p>
 <section id="in-vs-code">
 <h2>In VS Code<a class="headerlink" href="#in-vs-code" title="Link to this heading">#</a></h2>
 <p>Run <strong>sundgren: Show History</strong> from the Command Palette, the tree in the status bar,
-or the button in the Source Control title bar, and pick a base (the same default as Containment). From the Containment panel,
-<strong>History</strong> opens it with Containment’s base, showing the branches most like its target; the
-<strong>History</strong> button under an open branch also pins that branch. <code class="docutils literal notranslate"><span class="pre">sundgren.show.*</span></code> in Settings
-hides the status bar tree and the Source Control button and menu.</p>
+or the button in the Source Control title bar. The base is the <code class="docutils literal notranslate"><span class="pre">sundgren.base</span></code> setting, else the
+repository’s default branch, else you pick one. <code class="docutils literal notranslate"><span class="pre">sundgren.show.*</span></code> in Settings hides the status bar
+tree and the Source Control button and menu.</p>
 <p>With several repositories (open folders, repositories in folders below them, their submodules,
 the active file’s), it asks which one
 once and remembers it; <strong>Repository</strong> in the toolbar picks another, and right-clicking a
@@ -170,8 +169,8 @@ the author, in fixed columns named in the header. The stats come in just after t
 the whole commit message. Click the hash to open the commit on its host: GitHub on github.com,
 GitLab’s commit page on any other host, from the <code class="docutils literal notranslate"><span class="pre">origin</span></code> remote (else the base’s remote). A label gives the branch’s ahead (↑) and behind (↓) counts against the base, then its stage
 and its state as symbols (below); hover one for what it means.</p></li>
-<li><p><strong>Show</strong> picks the branches: local first, recent activity, mine (commits by your
-<code class="docutils literal notranslate"><span class="pre">user.email</span></code>), or like a branch (most contained in it, as in Containment). The first 12 are
+<li><p><strong>Show</strong> picks the branches: local first, recent activity, or mine (commits by your
+<code class="docutils literal notranslate"><span class="pre">user.email</span></code>). The first 12 are
 shown; <strong>Branches</strong> lists them all in that order: tick or untick any, and the map follows.
 All, First 12, Local and Remote tick a whole group (or untick it, if it is all ticked); Reset
 goes back to the first 12.</p></li>
@@ -194,11 +193,6 @@ colour. Merged branches are faded.</p></li>
 <li><p>A lane broken around a horizontal line passes under it, it doesn’t join it. A pad at the
 bottom: the lane goes on in older history; the line under the map says how many commits.</p></li>
 <li><p>The legend under the map lists the markings in use.</p></li>
-<li><p><strong>sundgren: Show History With Another Repository…</strong> asks for a clone of a related
-repository (a copy, a fork, a mirror) and adds its branches as a remote named after its folder,
-its base pinned. Badges mark where the two split and synced: each base’s copy point, the last
-sync, the newest shared commit, and merges that brought in the other’s commits (sync +N). See
-<a class="reference internal" href="relate-repos.html"><span class="std std-doc">Relate repositories</span></a>.</p></li>
 </ul>
 <section id="stages-and-state">
 <h3>Stages and state<a class="headerlink" href="#stages-and-state" title="Link to this heading">#</a></h3>
@@ -287,9 +281,7 @@ there. The circled ? next to the column names shows both tables.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>sundgren<span class="w"> </span>graph<span class="w"> </span>--repo<span class="w"> </span>.<span class="w"> </span>--base<span class="w"> </span>main<span class="w"> </span>--show<span class="w"> </span><span class="nb">local</span><span class="w"> </span>--format<span class="w"> </span>text
 </span></pre></div>
 </div>
-<p>With <code class="docutils literal notranslate"><span class="pre">--compare-repo</span> <span class="pre">DIR</span></code> (and <code class="docutils literal notranslate"><span class="pre">--name</span> <span class="pre">NAME</span></code>), the same with another repository, as in VS Code; the
-text marks commits with tags like <code class="docutils literal notranslate"><span class="pre">[main</span> <span class="pre">left</span> <span class="pre">here]</span></code> (a copy point) and <code class="docutils literal notranslate"><span class="pre">[sync</span> <span class="pre">+6]</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">--format</span> <span class="pre">json</span></code> prints a <code class="docutils literal notranslate"><span class="pre">sundgren.graph/3</span></code> document
+<p><code class="docutils literal notranslate"><span class="pre">--format</span> <span class="pre">json</span></code> prints a <code class="docutils literal notranslate"><span class="pre">sundgren.graph/4</span></code> document
 (<a class="reference external" href="https://github.com/axean/sundgren/blob/main/schema/graph.schema.json">schema</a>): the lanes, the
 commits, the folds, and the drawing as a grid of cells, one character each, which the panel draws
 as is.</p>
