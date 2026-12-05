@@ -85,7 +85,6 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#unreleased">Unreleased</a><ul>
-<li><a class="reference internal" href="#removed">Removed</a></li>
 <li><a class="reference internal" href="#changed">Changed</a></li>
 </ul>
 </li>
@@ -181,21 +180,12 @@ data-aria-dark="Switch to auto color mode">
 adheres to <a class="reference external" href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <section id="unreleased">
 <h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
-<section id="removed">
-<h3>Removed<a class="headerlink" href="#removed" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">sundgren</span> <span class="pre">contain</span></code>, <code class="docutils literal notranslate"><span class="pre">relate-repos</span></code>, <code class="docutils literal notranslate"><span class="pre">origin</span></code> and <code class="docutils literal notranslate"><span class="pre">outline</span></code>; <code class="docutils literal notranslate"><span class="pre">graph</span></code> is the only command.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sundgren</span> <span class="pre">graph</span> <span class="pre">--like</span></code>, <code class="docutils literal notranslate"><span class="pre">--fuzzy</span></code>, <code class="docutils literal notranslate"><span class="pre">--compare-repo</span></code> and <code class="docutils literal notranslate"><span class="pre">--name</span></code>.</p></li>
-<li><p>VS Code: Show Containment, Inspect, Show Origin, Show Outline, and Show History With Another
-Repository. Show History is the only command; the status bar tree opens it.</p></li>
-<li><p>VS Code History panel: Show “Like a branch…”.</p></li>
-</ul>
-</section>
 <section id="changed">
 <h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">sundgren</span> <span class="pre">graph</span> <span class="pre">--format</span> <span class="pre">json</span></code> prints <code class="docutils literal notranslate"><span class="pre">sundgren.graph/4</span></code>: no <code class="docutils literal notranslate"><span class="pre">threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">other</span></code>, <code class="docutils literal notranslate"><span class="pre">show.like</span></code>,
-lane <code class="docutils literal notranslate"><span class="pre">score</span></code> or commit <code class="docutils literal notranslate"><span class="pre">marks</span></code>, and no mode <code class="docutils literal notranslate"><span class="pre">like</span></code>.</p></li>
+<li><p>sundgren is a git history viewer only: <strong>sundgren: Show History</strong> in VS Code, <code class="docutils literal notranslate"><span class="pre">sundgren</span> <span class="pre">graph</span></code>
+on the command line. The status bar tree opens Show History.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sundgren</span> <span class="pre">graph</span> <span class="pre">--format</span> <span class="pre">json</span></code> prints <code class="docutils literal notranslate"><span class="pre">sundgren.graph/4</span></code>.</p></li>
 </ul>
 </section>
 </section>
@@ -318,8 +308,7 @@ arrow or <code class="docutils literal notranslate"><span class="pre">&gt;=</spa
 <section id="id14">
 <h3>Changed<a class="headerlink" href="#id14" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>sundgren is now a git history visualizer. The coverage delta tool (<code class="docutils literal notranslate"><span class="pre">sundgren</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">diff</span></code>,
-<code class="docutils literal notranslate"><span class="pre">presets</span></code>, <code class="docutils literal notranslate"><span class="pre">ingest</span></code>) and the extension’s “pluck a test” are removed (<a class="reference external" href="https://github.com/axean/sundgren/pull/23">#23</a>).</p></li>
+<li><p>sundgren is now a git history visualizer (<a class="reference external" href="https://github.com/axean/sundgren/pull/23">#23</a>).</p></li>
 </ul>
 </section>
 <section id="id15">
