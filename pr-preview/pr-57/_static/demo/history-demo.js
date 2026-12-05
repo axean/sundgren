@@ -402,7 +402,7 @@
     if (!isObject3(value)) {
       return void 0;
     }
-    const { states, status, numstat, merged } = value;
+    const { states, status, numstat } = value;
     if (typeof states !== "string" || !isObject3(status)) {
       return void 0;
     }
@@ -412,8 +412,7 @@
     return {
       states,
       status: Object.fromEntries(texts),
-      ...typeof numstat === "string" && { numstat },
-      ...typeof merged === "string" && { merged }
+      ...typeof numstat === "string" && { numstat }
     };
   }
   function isObject3(value) {

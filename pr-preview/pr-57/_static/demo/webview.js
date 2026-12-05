@@ -2121,7 +2121,7 @@ ${commit.body}
         state.isRunning = false;
         state.progress = "";
         state.graph = graph;
-        state.error = graph === void 0 ? "This isn't a sundgren.graph/3 document." : void 0;
+        state.error = graph === void 0 ? "This isn't a sundgren.graph/4 document." : void 0;
         if (graph !== void 0 && ticking.timer === void 0) {
           const listed = new Set(graph.branches.map((branch) => branch.name));
           state.view = {
