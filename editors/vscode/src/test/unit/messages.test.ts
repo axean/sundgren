@@ -31,6 +31,8 @@ describe("parseFromPage", () => {
       until: 1_700_086_399,
     };
     assert.deepEqual(parseFromPage(mine), mine);
+    const byAuthor = { ...local, hideAuthors: ["ada@example.com"] };
+    assert.deepEqual(parseFromPage(byAuthor), byAuthor);
     const commit = { kind: "commit", oid: "a".repeat(40) };
     assert.deepEqual(parseFromPage({ type: "select", selection: commit }), {
       type: "select",
@@ -64,6 +66,15 @@ describe("parseFromPage", () => {
       { type: "view", show: "local", branches: 3, commits: 50 },
       { type: "view", show: "local", branches: 3, commits: 50, pins: ["--all"], hides: [] },
       { type: "view", show: "local", branches: 3, commits: 50, pins: [], hides: [""] },
+      {
+        type: "view",
+        show: "local",
+        branches: 3,
+        commits: 50,
+        pins: [],
+        hides: [],
+        hideAuthors: ["--all"],
+      },
       { type: "view", show: "local", branches: 3, commits: 50, pins: [], hides: [], since: "x" },
       { type: "view", show: "local", branches: 3, commits: 50, pins: [], hides: [], until: 1.5 },
       { type: "view", show: "like", branches: 3, commits: 50, pins: [], hides: [] },

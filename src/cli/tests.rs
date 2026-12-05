@@ -3,7 +3,7 @@ use super::*;
 fn graph(repo: &str, options: map::Options) -> Command {
     Command::Graph {
         repo: PathBuf::from(repo),
-        options,
+        options: Box::new(options),
         format: Format::Json,
     }
 }
@@ -17,6 +17,7 @@ fn defaults() -> map::Options {
         protected: vec!["main".to_owned(), "master".to_owned()],
         pins: Vec::new(),
         hides: Vec::new(),
+        hide_authors: Vec::new(),
         since: None,
         until: None,
     }
@@ -52,6 +53,8 @@ fn parses_graph() {
         "a",
         "--pin",
         "b",
+        "--hide-author",
+        "ada@example.com",
     ];
     let options = map::Options {
         base: "dev".to_owned(),
@@ -61,6 +64,7 @@ fn parses_graph() {
         protected: vec!["release/*".to_owned(), "main".to_owned()],
         pins: vec!["a".to_owned(), "b".to_owned()],
         hides: Vec::new(),
+        hide_authors: vec!["ada@example.com".to_owned()],
         since: None,
         until: None,
     };

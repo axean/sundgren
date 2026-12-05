@@ -59,6 +59,9 @@ pub struct Options {
     pub pins: Vec<String>,
     /// Branches never shown (besides the base); unknown names are ignored.
     pub hides: Vec<String>,
+    /// Authors (emails) left out: a branch with no commits of its own by anyone else is not shown
+    /// or listed, unless pinned. Empty: every branch.
+    pub hide_authors: Vec<String>,
     /// The page's bounds: unix seconds, or a date as `git log --since` reads it. With `since`, the
     /// page starts there instead of `commits` back.
     pub since: Option<String>,
@@ -1064,10 +1067,28 @@ pub fn map_document(repo: &Path, options: &Options) -> Result<MapDocument> {
             .copied()
             .unwrap_or(newest)
     });
+    // Per branch: the authors of its own commits (down to the base's line).
+    let own_authors: Vec<BTreeSet<&str>> = all
+        .iter()
+        .map(|b| {
+            b.refs()
+                .flat_map(|(_, tip, _)| walk_to_line(&history, &on_line, tip).0)
+                .map(|i| history.nodes[i].email.as_str())
+                .collect()
+        })
+        .collect();
+    let by_shown_author = |u: usize| {
+        options.hide_authors.is_empty()
+            || own_authors[u]
+                .iter()
+                .any(|email| !options.hide_authors.iter().any(|h| h == email))
+    };
     let visible: Vec<usize> = (0..all.len())
         .filter(|u| !pinned.contains(u))
         .filter(|&u| {
-            picked.contains(&u) || spans_of[u].is_some_and(|(lo, hi)| lo <= newest && hi >= oldest)
+            picked.contains(&u)
+                || (by_shown_author(u)
+                    && spans_of[u].is_some_and(|(lo, hi)| lo <= newest && hi >= oldest))
         })
         .collect();
     let newest_work = |u: usize| spans_of[u].map_or(0, |s| s.1);
@@ -1099,15 +1120,10 @@ pub fn map_document(repo: &Path, options: &Options) -> Result<MapDocument> {
         .iter()
         .map(|&u| {
             let b = &all[u];
-            let authors: BTreeSet<&str> = b
-                .refs()
-                .flat_map(|(_, tip, _)| walk_to_line(&history, &on_line, tip).0)
-                .map(|i| history.nodes[i].email.as_str())
-                .collect();
             BranchOut {
                 name: b.name.clone(),
                 local: b.local.is_some(),
-                authors: authors.into_iter().map(str::to_owned).collect(),
+                authors: own_authors[u].iter().map(|&e| e.to_owned()).collect(),
             }
         })
         .collect();

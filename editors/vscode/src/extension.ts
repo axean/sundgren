@@ -286,6 +286,7 @@ function graphArguments(
     ...patterns.flatMap((pattern) => ["--protected", pattern]),
     ...[...pins, ...view.pins].flatMap((pin) => ["--pin", pin]),
     ...view.hides.flatMap((name) => ["--hide", name]),
+    ...(view.hideAuthors ?? []).flatMap((email) => ["--hide-author", email]),
     ...(view.since === undefined ? [] : ["--since", String(view.since)]),
     ...(view.until === undefined ? [] : ["--until", String(view.until)]),
     "--format",

@@ -46,6 +46,9 @@ export interface View {
   readonly pins: readonly string[];
   /** Branches ticked off. */
   readonly hides: readonly string[];
+  /** Authors (emails) unticked: their commits are thinned out, and branches with none by anyone
+  else are left out. */
+  readonly hideAuthors?: readonly string[];
   /** The page's bounds, unix seconds: from `since` (instead of `commits` back) to `until`. */
   readonly since?: number;
   readonly until?: number;
@@ -106,8 +109,13 @@ function isBranchNames(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((name) => isBranchName(name));
 }
 
+/** Emails as the page sends them: not empty, and not something git or sundgren reads as an option. */
+function isEmails(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((email) => isBranchName(email));
+}
+
 function parseView(value: Fields): FromPage | undefined {
-  const { show, branches, commits, pins, hides, since, until } = value;
+  const { show, branches, commits, pins, hides, hideAuthors, since, until } = value;
   if (
     !isShowMode(show) ||
     !isCount(branches) ||
@@ -116,6 +124,7 @@ function parseView(value: Fields): FromPage | undefined {
     commits < 1 ||
     !isBranchNames(pins) ||
     !isBranchNames(hides) ||
+    (hideAuthors !== undefined && !isEmails(hideAuthors)) ||
     !isTimeOrMissing(since) ||
     !isTimeOrMissing(until)
   ) {
@@ -128,6 +137,7 @@ function parseView(value: Fields): FromPage | undefined {
     commits,
     pins,
     hides,
+    ...(hideAuthors !== undefined && { hideAuthors }),
     ...(since !== undefined && { since }),
     ...(until !== undefined && { until }),
   };

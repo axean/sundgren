@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Fixed
+
+- VS Code History panel: unticking authors in Authors also leaves out branches with no commits of
+  their own by anyone still ticked, on the map and in Branches, so its buttons act only on the
+  rest. `sundgren graph --hide-author EMAIL` does the same ([#64]).
+
 ## [3.0.0] - 2026-12-05
 
 ### Changed
@@ -132,3 +138,4 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 [#53]: https://github.com/axean/sundgren/pull/53
 [#57]: https://github.com/axean/sundgren/pull/57
 [#59]: https://github.com/axean/sundgren/pull/59
+[#64]: https://github.com/axean/sundgren/pull/64

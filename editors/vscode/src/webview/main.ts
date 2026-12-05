@@ -14,7 +14,7 @@ import {
 } from "../graph.js";
 import { type FromPage, type Meta, type Selection, type ToPage, type View } from "../messages.js";
 import { controlButton, element, footer, repositoryControl, short } from "./common.js";
-import { authorsOf, calendar, groups, lastDays, wholeDays } from "./filters.js";
+import { authorsOf, calendar, groups, lastDays, wholeDays, type Author } from "./filters.js";
 import { clock, dayKey, dayLabel, fileKinds, fileKindsText, formatTime } from "./format.js";
 import {
   cellX,
@@ -93,7 +93,6 @@ const state: {
   popover: Popover | undefined;
   queries: Map<Popover, string>;
   /** Authors (emails) whose commits are thinned out. */
-  hiddenAuthors: Set<string>;
   /** Commits' files changed and lines added and removed, as they come. */
   stats: Map<string, CommitStat>;
   /** The date filter's calendar: the month shown, and the first day picked. */
@@ -116,7 +115,6 @@ const state: {
   axisWidth: 0,
   popover: undefined,
   queries: new Map<Popover, string>(),
-  hiddenAuthors: new Set<string>(),
   stats: new Map<string, CommitStat>(),
   calendar: { month: 0, pending: undefined },
 };
@@ -425,7 +423,7 @@ function tableRow(
   if (commit !== undefined) {
     node.dataset["oid"] = commit.oid;
     // Kept tall for a label, but by an author filtered out.
-    node.classList.toggle("filtered", state.hiddenAuthors.has(commit.email));
+    node.classList.toggle("filtered", hiddenAuthors().has(commit.email));
     node.title = commitSummary(commit);
     const index = foldStarts(graph).get(row);
     const fold = index === undefined ? undefined : graph.folds.at(index);
@@ -557,7 +555,7 @@ function dayStarts(placed: Layout, commitAt: ReadonlyMap<number, Commit>): Map<n
 /** Rows of commits by hidden authors (for a folded run, all of it by them). */
 function thinRows(graph: Graph): Set<number> {
   const thin = new Set<number>();
-  if (state.hiddenAuthors.size === 0) {
+  if (hiddenAuthors().size === 0) {
     return thin;
   }
   const folded = foldedIndices(graph);
@@ -566,7 +564,7 @@ function thinRows(graph: Graph): Set<number> {
     const index = starts.get(commit.row);
     const fold = index === undefined || !folded.has(index) ? undefined : graph.folds.at(index);
     const run = fold?.commits.map((at) => graph.commits.at(at)) ?? [commit];
-    if (run.every((each) => each !== undefined && state.hiddenAuthors.has(each.email))) {
+    if (run.every((each) => each !== undefined && hiddenAuthors().has(each.email))) {
       thin.add(commit.row);
     }
   }
@@ -873,8 +871,7 @@ function showSelect(): HTMLLabelElement {
     if (!isShowMode(value)) {
       return;
     }
-    const { branches, commits, pins, hides } = state.view;
-    ask({ show: value, branches, commits, pins, hides });
+    ask(withoutDates({ ...state.view, show: value }));
   });
   label.append(element("span", "control-label", "Show"), select);
   return label;
@@ -1004,7 +1001,7 @@ function branchList(graph: Graph): HTMLElement[] {
     .filter(({ branch }) => branch.name.toLowerCase().includes(query));
   const first = state.view.branches;
   const buttons = element("div", "list-buttons");
-  for (const group of groups(first, state.hiddenAuthors)) {
+  for (const group of groups(first)) {
     const members = matches.filter(({ branch, rank }) => group.has(branch, rank));
     const isAll =
       members.length > 0 &&
@@ -1061,23 +1058,66 @@ function branchList(graph: Graph): HTMLElement[] {
   ];
 }
 
-/** The authors list: tick the authors whose commits are shown in full. */
+/**
+`view` with `changes`; an undefined or empty value leaves its field out, as the extension expects
+of a view.
+*/
+function viewWith(
+  view: View,
+  changes: {
+    readonly hideAuthors?: readonly string[] | undefined;
+    readonly since?: number | undefined;
+    readonly until?: number | undefined;
+  },
+): View {
+  const merged = { ...view, ...changes };
+  const { hideAuthors, since, until, ...rest } = merged;
+  return {
+    ...rest,
+    ...(hideAuthors !== undefined && hideAuthors.length > 0 && { hideAuthors }),
+    ...(since !== undefined && { since }),
+    ...(until !== undefined && { until }),
+  };
+}
+
+/** The authors unticked in Authors. */
+function hiddenAuthors(): ReadonlySet<string> {
+  return new Set(state.view.hideAuthors);
+}
+
+/**
+The authors to list: the page's, and the unticked ones even when the map has nothing of theirs
+any more, so they can be ticked again.
+*/
+function listedAuthors(graph: Graph): Author[] {
+  const found = authorsOf(graph);
+  const listed = new Set(found.map((author) => author.email));
+  const gone = [...hiddenAuthors()]
+    .filter((email) => !listed.has(email))
+    .map((email) => ({ email, name: email, commits: 0 }));
+  return [...found, ...gone];
+}
+
+/** The authors list: tick the authors whose commits and branches are shown. */
 function authorList(graph: Graph): HTMLElement[] {
   const query = (state.queries.get("authors") ?? "").trim().toLowerCase();
-  const all = authorsOf(graph);
+  const all = listedAuthors(graph);
   const matches = all.filter(
     (author) =>
       author.name.toLowerCase().includes(query) || author.email.toLowerCase().includes(query),
   );
   const setHidden = (emails: Iterable<string>, isHidden: boolean): void => {
+    const hidden = new Set(hiddenAuthors());
     for (const email of emails) {
       if (isHidden) {
-        state.hiddenAuthors.add(email);
+        hidden.add(email);
       } else {
-        state.hiddenAuthors.delete(email);
+        hidden.delete(email);
       }
     }
-    render();
+    // Their commits thin out at once; the map without their branches follows.
+    const hideAuthors = [...hidden].toSorted((a, b) => a.localeCompare(b));
+    askSoon(viewWith(state.view, { hideAuthors }));
   };
   const buttons = element("div", "list-buttons");
   buttons.append(
@@ -1100,7 +1140,7 @@ function authorList(graph: Graph): HTMLElement[] {
     count.title = `${plural(author.commits, "commit")} on the page`;
     const item = listItem(
       author.email,
-      !state.hiddenAuthors.has(author.email),
+      !hiddenAuthors().has(author.email),
       element("span", "swatch-blank"),
       [
         element("span", "list-name", author.name),
@@ -1122,8 +1162,7 @@ function authorList(graph: Graph): HTMLElement[] {
 
 /** `view` without its dates. */
 function withoutDates(view: View): View {
-  const { show, branches, commits, pins, hides } = view;
-  return { show, branches, commits, pins, hides };
+  return viewWith(view, { since: undefined, until: undefined });
 }
 
 /** The date filter: presets, and a calendar to pick the first and last day. */
@@ -1297,9 +1336,9 @@ function filterButtons(graph: Graph | undefined): HTMLButtonElement[] {
   const branches =
     graph === undefined ? "…" : `${String(shownCount(graph))} of ${String(graph.branches.length)}`;
   const authors =
-    graph === undefined || state.hiddenAuthors.size === 0
+    graph === undefined || hiddenAuthors().size === 0
       ? "all"
-      : `${String(authorsOf(graph).filter((author) => !state.hiddenAuthors.has(author.email)).length)} of ${String(authorsOf(graph).length)}`;
+      : `${String(listedAuthors(graph).filter((author) => !hiddenAuthors().has(author.email)).length)} of ${String(listedAuthors(graph).length)}`;
   return [
     popoverButton(
       "branches",
@@ -1324,7 +1363,7 @@ function header(): HTMLElement {
   heading.append(element("span", "title", `History around ${state.base}`));
   if (graph !== undefined) {
     const shown = `${String(shownCount(graph))} of ${String(graph.branches.length)} branches`;
-    const full = graph.commits.filter((commit) => !state.hiddenAuthors.has(commit.email)).length;
+    const full = graph.commits.filter((commit) => !hiddenAuthors().has(commit.email)).length;
     const commits =
       full === graph.commits.length
         ? plural(full, "commit")
@@ -1482,7 +1521,6 @@ function receive(message: ToPage): void {
       state.axisWidth = 0;
       state.popover = undefined;
       state.queries = new Map<Popover, string>();
-      state.hiddenAuthors = new Set<string>();
       state.stats = new Map<string, CommitStat>();
       break;
     }
