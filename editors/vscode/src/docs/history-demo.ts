@@ -1,8 +1,8 @@
 // Stands in for VS Code around the extension's history page (webview.js) on the docs site. It
 // can't run sundgren, so it answers with views made in advance by the docs build (graph.js): each
 // Show mode's pages, its runs of days, and the default mode's ticks. When it has none for exactly
-// what was asked, it shows the closest and says so. Base and Like open a stand-in picker with the
-// branches it has views of.
+// what was asked, it shows the closest and says so. Base opens a stand-in picker with the base it
+// has views of.
 
 import { parseGraph } from "../graph.js";
 import { parseFromPage, type Control, type ToPage, type View } from "../messages.js";
@@ -16,7 +16,7 @@ import {
   standIn,
   type DemoGraphs,
 } from "./host.js";
-import { closest, modeOf } from "./history-views.js";
+import { closest } from "./history-views.js";
 
 const BASE = "main";
 /** How long sundgren "runs": long enough for the page to show it is reading. */
@@ -78,11 +78,6 @@ function start(demo: DemoGraphs): void {
     }, RUN_MS);
   };
 
-  const likes = [
-    ...new Set(
-      demo.graphs.filter((made) => modeOf(made) === "like").map((made) => made.show[1] ?? ""),
-    ),
-  ];
   const choose = (control: Control): void => {
     if (control === "base") {
       picker(
@@ -93,16 +88,6 @@ function start(demo: DemoGraphs): void {
           run(current);
         },
         "The demo has views of one base; in VS Code, any branch.",
-      );
-    } else if (control === "like") {
-      picker(
-        "Like: show the branches whose work is most found in this one",
-        likes,
-        current.like,
-        (like) => {
-          run({ ...current, show: "like", like });
-        },
-        "The demo ranks by these; in VS Code, any branch.",
       );
     }
   };
@@ -117,10 +102,9 @@ function start(demo: DemoGraphs): void {
         break;
       }
       case "view": {
-        const { show, like, branches, commits, pins, hides, since, until } = message;
+        const { show, branches, commits, pins, hides, since, until } = message;
         run({
           show,
-          ...(like !== undefined && { like }),
           branches,
           commits,
           pins,

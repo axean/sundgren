@@ -6,14 +6,11 @@
 //!   already placed (its fork). A branch's local and remote refs are twin lanes, next to each
 //!   other, sharing the rows of shared commits; one lane when both point at the same commit.
 //! - Rows are the drawn commits in time order. The page is the newest `commits` of them.
-//! - Which branches: the base, `--like` and `--pin` always; then, of the branches with commits on
+//! - Which branches: the base and `--pin` always; then, of the branches with commits on
 //!   the page, the first `branches` by the `show` mode, less `--hide`.
 //! - Lanes go left or right of the reference, wherever the fewest lines have to cross them. A
 //!   lane crossed by a line is broken around it (`╵─╷`): a via.
 //! - Runs of commits on one lane, with nothing else happening, are folds: one row when folded.
-//!
-//! - With another repository ([`map_joined`]), its branches are remote lanes named after it, its
-//!   base is pinned, and the commits where the two split and synced are marked ([`relate_repos`]).
 //!
 //! The layout is worked out with time running left to right ([`lay_out`], [`route`]) and then
 //! turned ([`turn`]). The grid is the drawing: [`text`] prints it as Unicode, the extension draws
@@ -25,13 +22,10 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::contain;
 use crate::git::{self, RefKind, Tip};
-use crate::join::{Join, Source};
-use crate::relate_repos::{self, MarkKind, Which};
 use crate::{Error, Result};
 
-pub const SCHEMA: &str = "sundgren.graph/3";
+pub const SCHEMA: &str = "sundgren.graph/4";
 
 /// Cell sides, as in the schema.
 pub const UP: u8 = 1;
@@ -48,8 +42,6 @@ pub enum Show {
     Recent,
     /// Branches with commits by the git `user.email` first; newest work first.
     Mine,
-    /// Most contained in this branch first (`contain`'s matching).
-    Like(String),
 }
 
 /// What to draw.
@@ -65,14 +57,12 @@ pub struct Options {
     pub protected: Vec<String>,
     /// Branches always shown.
     pub pins: Vec<String>,
-    /// Branches never shown (besides the base and the `like` branch); unknown names are ignored.
+    /// Branches never shown (besides the base); unknown names are ignored.
     pub hides: Vec<String>,
     /// The page's bounds: unix seconds, or a date as `git log --since` reads it. With `since`, the
     /// page starts there instead of `commits` back.
     pub since: Option<String>,
     pub until: Option<String>,
-    /// Fuzzy threshold of the ranking, as `contain --fuzzy`.
-    pub threshold: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -87,13 +77,11 @@ pub enum Mode {
     Local,
     Recent,
     Mine,
-    Like,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ShowOut {
     pub mode: Mode,
-    pub like: Option<Named>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -155,7 +143,6 @@ pub struct Lane {
     pub only: Option<Only>,
     pub ahead: usize,
     pub behind: usize,
-    pub score: Option<f64>,
     pub fork: Option<String>,
     pub tip: String,
     pub before: Option<usize>,
@@ -173,33 +160,6 @@ pub struct CommitOut {
     pub refs: Vec<String>,
     pub row: usize,
     pub lanes: Vec<usize>,
-    /// With another repository: what this commit is to the two (see [`relate_repos`]).
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub marks: Vec<MarkOut>,
-}
-
-/// A mark on a commit: a copy point, the last sync, the newest shared commit or a sync merge.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct MarkOut {
-    pub kind: MarkKind,
-    /// Whose copy point or sync merge: the base it is on.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub side: Option<Which>,
-    /// For a sync merge: the commits it brought in.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub count: Option<usize>,
-}
-
-/// The other repository of a map with two.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct OtherOut {
-    /// Its name: its branches are remote lanes `NAME/BRANCH`.
-    pub name: String,
-    pub repository: PathBuf,
-    /// Its base, as a lane name.
-    pub base: Named,
-    /// All of relate-repos's marks, on the page or not.
-    pub marks: Vec<relate_repos::Mark>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -228,24 +188,20 @@ pub struct Grid {
     pub cells: Vec<Cell>,
 }
 
-/// The `sundgren.graph/2` document.
+/// The `sundgren.graph/4` document.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct MapDocument {
     pub schema: &'static str,
     pub repository: PathBuf,
     pub base: Named,
     pub show: ShowOut,
-    pub threshold: f64,
     pub page: Page,
-    /// The branches that can be shown besides the base and the `like` branch, in `show` order.
+    /// The branches that can be shown besides the base, in `show` order.
     pub branches: Vec<BranchOut>,
     pub lanes: Vec<Lane>,
     pub commits: Vec<CommitOut>,
     pub folds: Vec<Fold>,
     pub grid: Grid,
-    /// With another repository (`--compare-repo`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub other: Option<OtherOut>,
 }
 
 /// The repository's commits, indexed.
@@ -317,30 +273,15 @@ impl Branch {
     fn has(&self, name: &str) -> bool {
         self.refs().any(|(n, _, _)| n == name)
     }
-
-    /// The ref its work is measured on: local if there is one.
-    fn main_ref(&self) -> (&str, usize) {
-        self.refs()
-            .map(|(n, i, _)| (n, i))
-            .next()
-            .unwrap_or(("", 0))
-    }
 }
 
 /// Branches from refs: a local branch with its upstream (or `origin/NAME`) as twin, and the
-/// remote branches no local one tracks. The other repository's (`foreign/*`) are never twins,
-/// and keep their whole name.
-fn branches(tips: &[Tip], history: &History, foreign: Option<&str>) -> Vec<Branch> {
+/// remote branches no local one tracks.
+fn branches(tips: &[Tip], history: &History) -> Vec<Branch> {
     let commit = |t: &Tip| history.get(&t.oid).map(|i| (t.name.clone(), i));
-    let is_foreign = |name: &str| {
-        foreign.is_some_and(|f| {
-            name.strip_prefix(f)
-                .is_some_and(|rest| rest.starts_with('/'))
-        })
-    };
     let remotes: BTreeMap<&str, &Tip> = tips
         .iter()
-        .filter(|t| t.kind == RefKind::Remote && !is_foreign(&t.name))
+        .filter(|t| t.kind == RefKind::Remote)
         .map(|t| (t.name.as_str(), t))
         .collect();
     let mut claimed = HashSet::new();
@@ -374,17 +315,6 @@ fn branches(tips: &[Tip], history: &History, foreign: Option<&str>) -> Vec<Branc
         };
         out.push(Branch {
             name,
-            local: None,
-            remote: Some(remote),
-        });
-    }
-    for r in tips
-        .iter()
-        .filter(|t| t.kind == RefKind::Remote && is_foreign(&t.name))
-    {
-        let Some(remote) = commit(r) else { continue };
-        out.push(Branch {
-            name: r.name.clone(),
             local: None,
             remote: Some(remote),
         });
@@ -450,7 +380,6 @@ struct Draft {
     protected: bool,
     pinned: bool,
     only: Option<Only>,
-    score: Option<f64>,
 }
 
 /// Everything the routing needs about the frame.
@@ -489,12 +418,7 @@ struct Context<'a> {
 }
 
 /// Lay out the lanes of `units` (indices into `all`) for the frame `(oldest, newest)`.
-fn lay_out(
-    cx: &Context<'_>,
-    units: &[usize],
-    (oldest, newest): (i64, i64),
-    scores: &HashMap<usize, Option<f64>>,
-) -> Layout {
+fn lay_out(cx: &Context<'_>, units: &[usize], (oldest, newest): (i64, i64)) -> Layout {
     let Context {
         history,
         all,
@@ -528,7 +452,6 @@ fn lay_out(
         protected: reference.protected,
         pinned: true,
         only: None,
-        score: None,
     }];
     for &u in &order {
         let b = &all[u];
@@ -580,7 +503,6 @@ fn lay_out(
                 protected: protected(&b.name),
                 pinned: pinned.contains(&u),
                 only,
-                score: scores.get(&u).copied().flatten(),
             });
         }
     }
@@ -1024,118 +946,14 @@ fn free_family(branch: &str, taken: &HashMap<String, usize>) -> usize {
         .unwrap_or(own)
 }
 
-/// The rank of a branch in mode `like`: how much of its work is found in the other's.
-fn score(repo: &Path, base: &str, branch: &Branch, like: &Branch, threshold: f64) -> Option<f64> {
-    let (a, _) = branch.main_ref();
-    let (b, _) = like.main_ref();
-    contain::containment_document(repo, base, a, b, contain::Options::new(threshold))
-        .ok()
-        .and_then(|doc| doc.a_in_b.containment)
-}
-
-/// Where a map reads from.
-struct Reading {
-    /// The repository, for its work tree and config (`user.email`).
-    repository: PathBuf,
-    /// Where its history is read: the repository, or a join.
-    read: PathBuf,
-    tips: Vec<Tip>,
-    /// The other repository's name, if joined.
-    foreign: Option<String>,
-    other: Option<OtherOut>,
-}
-
 /// Build the map.
 pub fn map_document(repo: &Path, options: &Options) -> Result<MapDocument> {
     let repository = git::toplevel(repo)?;
-    let reading = Reading {
-        tips: git::tips(&repository)?,
-        read: repository.clone(),
-        repository,
-        foreign: None,
-        other: None,
-    };
-    build(reading, options)
-}
+    let tips = git::tips(&repository)?;
+    let history = History::new(git::all_commits(&repository)?);
+    let all = branches(&tips, &history);
 
-/// Build the map of `joined`'s repository with the other one's branches, as remote lanes named
-/// after it, its base pinned, and relate-repos's marks.
-pub fn map_joined(joined: &Join, options: &Options) -> Result<MapDocument> {
-    let repository = git::toplevel(&joined.this_repo)?;
-    // The other's branches; its remote branches and tags would only repeat them.
-    let mut tips = git::tips(&repository)?;
-    tips.extend(
-        joined
-            .refs
-            .iter()
-            .filter(|r| r.source == Source::Other && r.original.starts_with("refs/heads/"))
-            .filter_map(|r| {
-                Some(Tip {
-                    name: r.name.strip_prefix("refs/remotes/")?.to_owned(),
-                    kind: RefKind::Remote,
-                    oid: r.commit.clone(),
-                    upstream: None,
-                })
-            }),
-    );
-    // relate-repos needs this repository's base; one only the join has gets the default.
-    let base = git::resolve(&joined.this_repo, &options.base)
-        .is_ok()
-        .then(|| options.base.clone());
-    let related = relate_repos::joined_document(
-        joined,
-        &relate_repos::Options {
-            base,
-            ..relate_repos::Options::default()
-        },
-    )?;
-    let other_base = format!("{}/{}", joined.name, related.other.base);
-    let mut options = options.clone();
-    if !options.pins.contains(&other_base) && options.base != other_base {
-        options.pins.push(other_base.clone());
-    }
-    let reading = Reading {
-        repository,
-        read: joined.dir.clone(),
-        tips,
-        foreign: Some(joined.name.clone()),
-        other: Some(OtherOut {
-            name: joined.name.clone(),
-            repository: related.other.repository,
-            base: Named {
-                name: other_base,
-                oid: related.other.base_oid,
-            },
-            marks: related.marks,
-        }),
-    };
-    build(reading, &options)
-}
-
-fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
-    let Reading {
-        repository,
-        read,
-        tips,
-        foreign,
-        other,
-    } = reading;
-    let history = History::new(git::all_commits(&read)?);
-    let all = branches(&tips, &history, foreign.as_deref());
-    let marks_at: HashMap<&str, Vec<MarkOut>> =
-        other
-            .iter()
-            .flat_map(|o| &o.marks)
-            .fold(HashMap::new(), |mut m, mark| {
-                m.entry(mark.oid.as_str()).or_default().push(MarkOut {
-                    kind: mark.kind,
-                    side: mark.side,
-                    count: mark.count,
-                });
-                m
-            });
-
-    let base_oid = git::resolve(&read, &options.base)?;
+    let base_oid = git::resolve(&repository, &options.base)?;
     let base_tip = history
         .get(&base_oid)
         .ok_or_else(|| Error::usage(format!("{} is not on a branch or tag", options.base)))?;
@@ -1160,25 +978,8 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
     }
     let base_anc = history.ancestors(base_tip);
 
-    let like = match &options.show {
-        Show::Like(name) => {
-            let oid = git::resolve(&read, name)?;
-            let unit = all.iter().position(|b| b.has(name) || b.name == *name);
-            Some((
-                Named {
-                    name: name.clone(),
-                    oid,
-                },
-                unit,
-            ))
-        }
-        _ => None,
-    };
-    let like_unit = like.as_ref().and_then(|(_, u)| *u);
-
     let mut pinned: HashSet<usize> = HashSet::new();
     pinned.extend(base_branch);
-    pinned.extend(like_unit);
     // Pinned by hand: listed with the others, but always shown.
     let mut picked: HashSet<usize> = HashSet::new();
     for p in &options.pins {
@@ -1218,7 +1019,6 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
             })
         })
         .collect();
-    let mut scores: HashMap<usize, Option<f64>> = HashMap::new();
     let reference = Draft {
         name: options.base.clone(),
         branch: base_name.clone(),
@@ -1231,7 +1031,6 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
         protected: protected(&base_name),
         pinned: true,
         only: None,
-        score: None,
     };
     let cx = Context {
         history: &history,
@@ -1271,14 +1070,6 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
             picked.contains(&u) || spans_of[u].is_some_and(|(lo, hi)| lo <= newest && hi >= oldest)
         })
         .collect();
-    if let Some(lu) = like_unit {
-        for &u in &visible {
-            scores.insert(
-                u,
-                score(&read, &options.base, &all[u], &all[lu], options.threshold),
-            );
-        }
-    }
     let newest_work = |u: usize| spans_of[u].map_or(0, |s| s.1);
     let mut ranked = visible.clone();
     ranked.sort_by(|&a, &b| {
@@ -1286,12 +1077,6 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
             Show::Local => all[b].local.is_some().cmp(&all[a].local.is_some()),
             Show::Recent => std::cmp::Ordering::Equal,
             Show::Mine => mine[b].cmp(&mine[a]),
-            // Highest score first, unscored last.
-            Show::Like(_) => {
-                let sa = scores.get(&a).copied().flatten();
-                let sb = scores.get(&b).copied().flatten();
-                sb.partial_cmp(&sa).unwrap_or(std::cmp::Ordering::Equal)
-            }
         };
         first
             .then(newest_work(b).cmp(&newest_work(a)))
@@ -1309,7 +1094,7 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
             .map(|(_, &u)| u)
             .filter(|u| !hidden.contains(u)),
     );
-    let layout = lay_out(&cx, &units, (oldest, newest), &scores);
+    let layout = lay_out(&cx, &units, (oldest, newest));
     let branch_list: Vec<BranchOut> = ranked
         .iter()
         .map(|&u| {
@@ -1393,7 +1178,6 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
                         refs: refs_at.get(n.oid.as_str()).cloned().unwrap_or_default(),
                         row,
                         lanes: on,
-                        marks: marks_at.get(n.oid.as_str()).cloned().unwrap_or_default(),
                     },
                 ))
             })
@@ -1467,7 +1251,6 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
             only: d.only,
             ahead,
             behind,
-            score: d.score,
             fork: d.fork.map(|f| history.nodes[f].oid.clone()),
             tip: history.nodes[d.tip].oid.clone(),
             before: s.and_then(|s| s.before),
@@ -1487,11 +1270,8 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
                 Show::Local => Mode::Local,
                 Show::Recent => Mode::Recent,
                 Show::Mine => Mode::Mine,
-                Show::Like(_) => Mode::Like,
             },
-            like: like.map(|(n, _)| n),
         },
-        threshold: options.threshold,
         page: Page {
             commits,
             more,
@@ -1508,7 +1288,6 @@ fn build(reading: Reading, options: &Options) -> Result<MapDocument> {
             height: grid_height,
             cells,
         },
-        other,
     })
 }
 
@@ -1615,7 +1394,6 @@ fn folds(cells: &[Cell], commits: &[CommitOut], lanes: &[Lane]) -> Vec<Fold> {
                     .iter()
                     .all(|r| !lane_names.contains(r.as_str()))
                 && commits[n].refs.is_empty()
-                && commits[n].marks.is_empty()
         })
     };
     let mut out = Vec::new();
@@ -1684,7 +1462,7 @@ fn glyph(cell: &Cell, reference: bool) -> char {
 }
 
 /// What a lane's label says after its name.
-fn state(lane: &Lane, like: Option<&Named>) -> String {
+fn state(lane: &Lane) -> String {
     let mut parts = Vec::new();
     if lane.kind == LaneKind::Reference {
         parts.push("base".to_owned());
@@ -1705,9 +1483,6 @@ fn state(lane: &Lane, like: Option<&Named>) -> String {
         Some(Only::Remote) => parts.push("remote only".to_owned()),
         None => {}
     }
-    if let (Some(s), Some(like)) = (lane.score, like) {
-        parts.push(format!("{:.0}% in {}", s * 100.0, like.name));
-    }
     parts.join(" · ")
 }
 
@@ -1719,10 +1494,6 @@ pub fn text(doc: &MapDocument) -> String {
         Mode::Local => "local first".to_owned(),
         Mode::Recent => "recent".to_owned(),
         Mode::Mine => "mine".to_owned(),
-        Mode::Like => format!(
-            "like {}",
-            doc.show.like.as_ref().map_or("?", |l| l.name.as_str())
-        ),
     };
     let shown = doc
         .lanes
@@ -1768,7 +1539,7 @@ pub fn text(doc: &MapDocument) -> String {
                 .lanes
                 .iter()
                 .filter(|l| l.label_row == r)
-                .map(|l| format!("{} {}", l.name, state(l, doc.show.like.as_ref())))
+                .map(|l| format!("{} {}", l.name, state(l)))
                 .collect();
             let refs: Vec<&str> = commit_at.get(&r).map_or_else(Vec::new, |c| {
                 c.refs
@@ -1780,9 +1551,6 @@ pub fn text(doc: &MapDocument) -> String {
             let mut parts = lanes;
             if !refs.is_empty() {
                 parts.push(format!("({})", refs.join(", ")));
-            }
-            if let Some(c) = commit_at.get(&r) {
-                parts.extend(c.marks.iter().map(|m| format!("[{}]", mark_tag(doc, m))));
             }
             (!parts.is_empty()).then(|| (r, parts.join("; ")))
         })
@@ -1813,23 +1581,6 @@ pub fn text(doc: &MapDocument) -> String {
     }
     out.push_str(&below(&doc.lanes));
     out
-}
-
-/// A mark as a short tag: `main left here` (a copy point: this repository's base, or the other
-/// repository's name), `last sync`, `newest shared`, `sync +6`.
-fn mark_tag(doc: &MapDocument, mark: &MarkOut) -> String {
-    match mark.kind {
-        MarkKind::CopyPoint => {
-            let side = match (mark.side, &doc.other) {
-                (Some(Which::Other), Some(o)) => o.name.as_str(),
-                _ => doc.base.name.as_str(),
-            };
-            format!("{side} left here")
-        }
-        MarkKind::LastSync => "last sync".to_owned(),
-        MarkKind::NewestShared => "newest shared".to_owned(),
-        MarkKind::SyncMerge => format!("sync +{}", mark.count.unwrap_or(0)),
-    }
 }
 
 /// What goes on below the page: `below: main 101, feat-a 3` (commits of their own), and lanes

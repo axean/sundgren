@@ -2,12 +2,10 @@
 // theme, and a branch picker like VS Code's quick pick. The demos run the extension's page scripts
 // in an iframe of the site, with data made by the docs build (tools/demo_*.py).
 
-import { parseContainment, type Comments, type Containment } from "../containment.js";
 import {
   parseBranchStates,
   parseChanges,
   parseNumstats,
-  parseRefNames,
   type BranchState,
   type CommitStat,
 } from "../git-output.js";
@@ -34,8 +32,6 @@ export interface RecordedGit {
   readonly status: Readonly<Record<string, string>>;
   /** `git log --raw --numstat` of the demo's commits, for their stats. */
   readonly numstat?: string;
-  /** `git for-each-ref --merged` of the base: the branches merged into it. */
-  readonly merged?: string;
 }
 
 /** The branches' states, as the extension makes them: with their work trees' changes. */
@@ -51,16 +47,11 @@ export function recordedStats(git: RecordedGit): Record<string, CommitStat> {
   return Object.fromEntries(parseNumstats(git.numstat ?? ""));
 }
 
-/** The branches merged into the base. */
-export function recordedMerged(git: RecordedGit): string[] {
-  return parseRefNames(git.merged ?? "");
-}
-
 function parseRecordedGit(value: unknown): RecordedGit | undefined {
   if (!isObject(value)) {
     return undefined;
   }
-  const { states, status, numstat, merged } = value;
+  const { states, status, numstat } = value;
   if (typeof states !== "string" || !isObject(status)) {
     return undefined;
   }
@@ -71,37 +62,18 @@ function parseRecordedGit(value: unknown): RecordedGit | undefined {
     states,
     status: Object.fromEntries(texts),
     ...(typeof numstat === "string" && { numstat }),
-    ...(typeof merged === "string" && { merged }),
   };
 }
 
 /** A view made in advance: the arguments it was made with, and sundgren's graph JSON. */
 export interface DemoGraph {
-  /** `["--show", "local"]` or `["--like", "export"]`. */
+  /** `["--show", "local"]`. */
   readonly show: readonly string[];
   readonly commits: number;
   readonly hides: readonly string[];
   readonly dates?: readonly [number, number];
   /** As sundgren printed it: the page parses it, as it does in VS Code. */
   readonly graph: unknown;
-}
-
-/** The containment and inspect demos' data (containment-data.js). */
-export interface DemoContainment {
-  readonly base: string;
-  /** The target shown first. */
-  readonly target: string;
-  /** The branches that can be the target, in the data's order. */
-  readonly names: readonly string[];
-  /** By target: every other branch compared with it, comments ignored and counted. */
-  readonly targets: ReadonlyMap<string, Readonly<Record<Comments, readonly DemoResult[]>>>;
-  /** What the extension would read from git about the demo repository. */
-  readonly git?: RecordedGit;
-}
-
-export interface DemoResult {
-  readonly branch: string;
-  readonly result: Containment;
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -118,7 +90,7 @@ function isNumbers(value: unknown): value is number[] {
   return Array.isArray(value) && value.every((item) => typeof item === "number");
 }
 
-/** What a data script (graph.js, containment-data.js) set on the page: `name` on the global. */
+/** What a data script (graph.js) set on the page: `name` on the global. */
 function dataNamed(name: string): unknown {
   const value: unknown = Reflect.get(globalThis, name);
   return value;
@@ -157,51 +129,6 @@ export function demoGraphs(): DemoGraphs | undefined {
   return made.length === parsed.length
     ? { page, days, graphs: made, ...(recorded !== undefined && { git: recorded }) }
     : undefined;
-}
-
-function parseResults(value: unknown): DemoResult[] | undefined {
-  if (!Array.isArray(value)) {
-    return undefined;
-  }
-  const results: DemoResult[] = [];
-  for (const item of value) {
-    const branch = isObject(item) ? item["branch"] : undefined;
-    const result = isObject(item) ? parseContainment(item["result"]) : undefined;
-    if (typeof branch !== "string" || result === undefined) {
-      return undefined;
-    }
-    results.push({ branch, result });
-  }
-  return results;
-}
-
-/** The containment demos' data, if containment-data.js set it. */
-export function demoContainment(): DemoContainment | undefined {
-  const value = dataNamed("sundgrenDemoContainment");
-  if (!isObject(value)) {
-    return undefined;
-  }
-  const { base, target, targets, git } = value;
-  if (typeof base !== "string" || typeof target !== "string" || !isObject(targets)) {
-    return undefined;
-  }
-  const byTarget = new Map<string, Record<Comments, DemoResult[]>>();
-  for (const [name, modes] of Object.entries(targets)) {
-    const ignored = isObject(modes) ? parseResults(modes["ignored"]) : undefined;
-    const counted = isObject(modes) ? parseResults(modes["counted"]) : undefined;
-    if (ignored === undefined || counted === undefined) {
-      return undefined;
-    }
-    byTarget.set(name, { ignored, counted });
-  }
-  const recorded = parseRecordedGit(git);
-  return {
-    base,
-    target,
-    names: Object.keys(targets),
-    targets: byTarget,
-    ...(recorded !== undefined && { git: recorded }),
-  };
 }
 
 /**

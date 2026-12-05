@@ -36,14 +36,10 @@ def test_strict_build(tmp_path: Path) -> None:
     assert not (out / "examples").exists()
     assert sorted(p.name for p in out.glob("*.html")) == [
         "changelog.html",
-        "containment.html",
         "development.html",
-        "features.html",
         "genindex.html",
         "history.html",
         "index.html",
-        "origin.html",
-        "relate-repos.html",
         "search.html",
     ]
     demo = out / "_static" / "demo"
@@ -51,14 +47,7 @@ def test_strict_build(tmp_path: Path) -> None:
         "index.html",
         "history-demo.js",
         "graph.js",
-        "containment.html",
-        "containment-demo.js",
-        "containment-data.js",
-        "inspect.html",
-        "inspect-demo.js",
         "webview.js",
-        "containment.js",
-        "inspect.js",
     }
     assert 'src="_static/demo/index.html"' in (out / "history.html").read_text()
     assert 'data-site-root="https://axean.github.io/sundgren/"' in html

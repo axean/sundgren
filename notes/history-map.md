@@ -1,7 +1,7 @@
-# History map (design in progress)
+# History map (design log)
 
-The History panel today draws one branch's commits as a lane graph. It becomes the view of where
-all branches stand against the main line.
+How the History map came to be: the decisions and feedback rounds, oldest first. Parts about
+Containment and the Like ranking are history: both have since been removed.
 
 ## Decided
 
@@ -9,8 +9,8 @@ all branches stand against the main line.
   tool: main is canonical only because everyone merges into it, not by birth. With a feature
   branch as reference, main is an offshoot like any other.
 - The map replaces today's per-commit view.
-- A branch that really forked from another branch hangs off that branch's lane. Containment
-  measures content, which can betray a fork; History shows the forks that happened.
+- A branch that really forked from another branch hangs off that branch's lane: History shows the
+  forks that happened.
 - Small for now: from the reference tip, about 3 branches nearby (within about 5 commits). A
   smarter filter comes later; similarity alone won't do (a branch that mostly deletes code scores
   as very dissimilar).
@@ -26,15 +26,15 @@ all branches stand against the main line.
   set per theme (VS Code's body class picks it, as in `brand.css`). Swatches in
   `style/lane-palette.png`. All at least 3:1 on their background.
 
-  | family | light local / remote  | dark local / remote   | logo colour   |
-  | ------ | --------------------- | --------------------- | ------------- |
-  | orange | `#C26200` / `#9C5E05` | `#F48C3D` / `#F7AC59` | orange        |
-  | rose   | `#C45865` / `#A85048` | `#F5848F` / `#FFA196` | rose          |
-  | forest | `#4B5C30` / `#344D2D` | `#7B8E60` / `#86A27E` | moss, darker  |
-  | wine   | `#922A3C` / `#782420` | `#CB5F6B` / `#D77A70` | rose, darker  |
-  | sage   | `#899971` / `#71886A` | `#BACCA2` / `#9FBA9A` | sage          |
-  | brown  | `#7E441B` / `#633A0A` | `#B4754D` / `#BC8E62` | brown         |
-  | pink   | `#D17D80` / `#B67166` | `#FEB4B6` / `#E79EBD` | pink          |
+  | family | light local / remote  | dark local / remote   | logo colour  |
+  | ------ | --------------------- | --------------------- | ------------ |
+  | orange | `#C26200` / `#9C5E05` | `#F48C3D` / `#F7AC59` | orange       |
+  | rose   | `#C45865` / `#A85048` | `#F5848F` / `#FFA196` | rose         |
+  | forest | `#4B5C30` / `#344D2D` | `#7B8E60` / `#86A27E` | moss, darker |
+  | wine   | `#922A3C` / `#782420` | `#CB5F6B` / `#D77A70` | rose, darker |
+  | sage   | `#899971` / `#71886A` | `#BACCA2` / `#9FBA9A` | sage         |
+  | brown  | `#7E441B` / `#633A0A` | `#B4754D` / `#BC8E62` | brown        |
+  | pink   | `#D17D80` / `#B67166` | `#FEB4B6` / `#E79EBD` | pink         |
 
   Method: OKLCH hue and chroma from the logo colour, lightness per theme until contrast holds;
   the twin turns the hue 12° and moves lightness one step. Gold, olive, moss and peach came out
@@ -45,24 +45,18 @@ all branches stand against the main line.
   colour). Protected lanes are also drawn heavier. Families come from the branch name (a hash;
   the next free one if taken), so a branch keeps its colour from frame to frame. The panel orders
   them orange, forest, wine, sage, rose, brown, pink, so neighbours differ.
-- Branch selection: the same controls as Containment. Base = the reference line, viewed around
-  its tip; target = a chosen branch, pinned; both are dropdowns. Candidates are the branches
-  visible in the frame (a fork, merge or tip in it, or a lane through it), which can be
-  thousands. They are ranked by containment against the target (the fuzzy matching math), and
-  the top N are shown (N from a dropdown). Walking in time changes the candidates. Speed comes later.
-- Default target: the checked-out branch.
+
+- Branch selection: base = the reference line, viewed around its tip. Candidates are the
+  branches visible in the frame (a fork, merge or tip in it, or a lane through it), which can be
+  thousands; the top N are shown. Walking in time changes the candidates.
 - No result cache for now: slow is acceptable in the prototype, stale caches are not.
 - Protected branches get their own colour. A legend says what each colour means.
 - Colour is branch identity. The remote twin is a different hue of it. Merged is faded,
   remote-only is dashed. Other markings are free as long as the legend explains them.
-- Containment results stay off the map in the first version, but the layout model has room for
-  other edge kinds (content links, patch-id matches) later.
 - No click actions yet, but commits and lanes are clickable elements (hover, focus, an event to
   the extension).
 - **Show History** on branch X: X is the reference. The view is centred on X's tip with its
   offshoots (branches ahead of X, merged into X, or left behind on X).
-- **From Containment:** the reference is the base, and each branch hangs off it at
-  `merge-base(base, branch)`, the fork Containment already measures from.
 - The frame is as wide as the panel: as many commits as fit, never horizontal scrolling, no
   folding of quiet stretches (unfolding them would break the space budget). Buttons walk
   backwards and forwards in time by overlapping steps (like 1900–1950, then 1940–1990), so the
@@ -70,7 +64,7 @@ all branches stand against the main line.
   Offshoots that forked before the frame come in through an off-board connector, labelled with
   how far back they forked.
 
-- This work upgrades the History panel; it is not a separate panel or a strip in Containment.
+- This work upgrades the History panel; it is not a separate panel.
 - Every branch is placed against one reference line by two numbers: **ahead** (its own commits)
   and **behind** (reference commits since its fork).
 - All four cases are drawn:
@@ -126,14 +120,12 @@ $ sundgren graph --base main --target feat-b --branches 3 --columns 40 --format 
   lane), from the merged commit to the merge commit's column.
 - Rows: branches placed one by one (latest fork first), above or below the reference, at the
   position with the fewest vias; ties go below and farther out.
-- Ranking runs `contain` for every candidate against the target, every time (no cache).
 - Tests: the merge/rebase sketch as a real repository, with Unicode snapshots
   (`src/map/tests.rs`); e2e JSON validated against the schema (`tests/e2e/test_graph.py`).
 
 Known limits:
 
-- On a real repository (about 50 branches, 2k commits), the map without a target takes 0.06 s;
-  ranking 10 candidates against a big dev branch took 68 s (fuzzy matching).
+- On a real repository (about 50 branches, 2k commits), the map takes 0.06 s.
 - A merge commit shared by twins connects to one twin only.
 - Time order uses committer dates; a lane whose commits are out of date order can look odd.
 
@@ -143,7 +135,7 @@ Known limits:
 - The graphics follow the Unicode geometry: orthogonal traces, rounded corners, same grid.
 - Protected branches come from a setting with name patterns, default `main` and `master`. No
   host API calls.
-- Lane tips carry the same badges as Containment rows: worktree, clean/dirty, sync state.
+- Lane tips carry badges: worktree, clean/dirty, sync state (later: stage and state symbols).
 - Tags are labels on their commits, like branch names.
 - No colour codes in terminal output for now; the colour role in the layout leaves the door open.
 - `style/logo-lane-swatches.png` is left out of the .vsix (it is a reference, no page uses it).
@@ -153,13 +145,13 @@ Known limits:
 - Brand palette: augmented with the lane palette as new tokens; c0–c7 stay as they are. Exact-pixel twin pairs from the logo (real pixel values; swatches in
   `style/logo-lane-pairs.png`):
 
-  | pair          | local     | remote    | note                                   |
-  | ------------- | --------- | --------- | -------------------------------------- |
-  | orange/amber  | `#DF7924` | `#E99231` |                                        |
-  | rose/pink     | `#C45865` | `#E58F92` |                                        |
-  | moss/olive    | `#718456` | `#959056` |                                        |
-  | brown/umber   | `#874C24` | `#AA673D` |                                        |
-  | peach/tan     | `#D6997A` | `#CDA780` | weak on white (contrast about 2.3:1)   |
+  | pair         | local     | remote    | note                                 |
+  | ------------ | --------- | --------- | ------------------------------------ |
+  | orange/amber | `#DF7924` | `#E99231` |                                      |
+  | rose/pink    | `#C45865` | `#E58F92` |                                      |
+  | moss/olive   | `#718456` | `#959056` |                                      |
+  | brown/umber  | `#874C24` | `#AA673D` |                                      |
+  | peach/tan    | `#D6997A` | `#CDA780` | weak on white (contrast about 2.3:1) |
 
   Pairs differ from each other by ΔE ≥ 19, twins within a pair by 11–20. The logo has no blue,
   purple or teal, so five is about the limit; beyond that, line style (dotted, double) or
@@ -207,8 +199,8 @@ shorter; scrolling replaces frames). Branch `history-vertical`, off `history-map
   one row (`○ ×7`); click to unfold. The Unicode prints it folded.
 - Local and remote: in sync = one lane with a sync mark; otherwise the remote lane is thinner
   and dashed. Local branches come before remote ones.
-- A Show dropdown replaces Target: Local first (default), Recent activity, Mine, Like a branch…
-  (the containment ranking). Up to 30 branches, 12 by default. The ⓘ note goes.
+- A Show dropdown replaces Target: Local first (default), Recent activity, Mine. Up to 30
+  branches, 12 by default. The ⓘ note goes.
 - Lane palette: about 12 well-separated hues per theme, line styles for repeats; protected stays
   the text colour.
 
@@ -223,7 +215,7 @@ shorter; scrolling replaces frames). Branch `history-vertical`, off `history-map
   only the commits local doesn't have; a remote that is only behind is a ref on its commit; in
   sync, the local lane's `remote` names it. Twin columns full of `○ ○` were the main source of
   local/remote confusion (note 4).
-- `--show local|recent|mine|like` with `--like BRANCH` replaces the target.
+- `--show local|recent|mine` replaces the target.
 - Lane palette (note 6): 12 hues apart from the brand, `--lane-0` to `--lane-11` in
   `style/brand.css` with paler `-remote` variants; swatches in `style/lane-palette.png`. OKLCH
   hues 30° apart, visited 150° at a time so neighbouring indices differ (OKLab ≥ 0.24), two
@@ -242,7 +234,7 @@ shorter; scrolling replaces frames). Branch `history-vertical`, off `history-map
    the pinned, less the hidden; hiding one doesn't bring in the next. The page waits 350 ms for
    more ticks before it asks. Search, All/None (of the filtered), Reset.
 4. The docs demo's controls did nothing. Now: canned views per mode with each branch hidden;
-   several ticks get the closest one. Base and Like open a small stand-in picker.
+   several ticks get the closest one. Base opens a small stand-in picker.
 
 Also: CI's detached checkout had no default branch, so Show History asked for a base and the
 integration test timed out. The test passes `HEAD`; `sundgren graph` reads HEAD's commits too.

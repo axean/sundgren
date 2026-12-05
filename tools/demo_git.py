@@ -32,10 +32,8 @@ def recorded(
     repo: str,
     paths: dict[str, str],
     oids: list[str] | None = None,
-    base: str | None = None,
 ) -> dict[str, Any]:
-    """The branches' states and their work trees' changes; the stats of `oids`; the branches
-    merged into `base`."""
+    """The branches' states and their work trees' changes, and the stats of `oids`."""
     states = output(repo, "for-each-ref", STATE_FORMAT, "refs/heads", "refs/remotes")
     worktrees = [line.split("\0")[3] for line in states.splitlines() if line.split("\0")[3]]
     data: dict[str, Any] = {
@@ -52,14 +50,5 @@ def recorded(
             "--numstat",
             "--diff-merges=first-parent",
             *oids,
-        )
-    if base is not None:
-        data["merged"] = output(
-            repo,
-            "for-each-ref",
-            "--format=%(refname)",
-            f"--merged={base}",
-            "refs/heads",
-            "refs/remotes",
         )
     return data

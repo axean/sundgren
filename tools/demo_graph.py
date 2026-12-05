@@ -22,7 +22,7 @@ PREFIX = "window.sundgrenDemoGraphs =\n"
 # The demo can't run sundgren, so it carries every view the page can ask for: each Show mode, and
 # pages growing by PAGE commits until the whole history is on one.
 PAGE = 10
-MODES = [["--show", "local"], ["--show", "recent"], ["--show", "mine"], ["--like", "export"]]
+MODES = [["--show", "local"], ["--show", "recent"], ["--show", "mine"]]
 SUNDGREN = os.environ.get("SUNDGREN_BIN") or str(Path(sys.executable).with_name("sundgren"))
 START = 1_767_225_600  # 2026-01-01T00:00:00Z
 DAY = 86_400

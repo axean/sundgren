@@ -13,7 +13,6 @@ from sphinx.config import Config
 from sphinx.util.docutils import SphinxDirective
 from sphinx.writers.html5 import HTML5Translator
 
-import demo_containment
 import demo_graph
 
 
@@ -51,11 +50,7 @@ DIST = EXTENSION / "dist"
 # fixed links. The demos' styles come from style/, which is in html_static_path.
 SCRIPTS = {
     "demo/webview.js": DIST / "webview.js",
-    "demo/containment.js": DIST / "containment.js",
-    "demo/inspect.js": DIST / "inspect.js",
     "demo/history-demo.js": DIST / "docs" / "history-demo.js",
-    "demo/containment-demo.js": DIST / "docs" / "containment-demo.js",
-    "demo/inspect-demo.js": DIST / "docs" / "inspect-demo.js",
     "environments.js": DIST / "docs" / "environments.js",
 }
 
@@ -72,7 +67,6 @@ def _copy_demo_files(app: Sphinx, exception: Exception | None) -> None:
     # The demos' data: the current sundgren on made-up repositories (it needs the binary, which
     # `uv sync` builds).
     demo_graph.write(demo / "graph.js")
-    demo_containment.write(demo / "containment-data.js")
 
 
 def _add_environments_menu(app: Sphinx, config: Config) -> None:

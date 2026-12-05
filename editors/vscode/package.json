@@ -1,7 +1,7 @@
 {
   "name": "sundgren",
   "displayName": "sundgren",
-  "description": "View, understand and measure what git repositories contain, and how they compare",
+  "description": "A git history viewer: a map of a repository's branches around a base branch",
   "version": "2.1.1",
   "publisher": "axean",
   "license": "Apache-2.0",
@@ -20,10 +20,6 @@
   "keywords": [
     "git",
     "branches",
-    "compare",
-    "rebase",
-    "cherry-pick",
-    "merge request",
     "history",
     "graph",
     "log"
@@ -47,37 +43,6 @@
         "command": "sundgren.showHistory",
         "title": "sundgren: Show History",
         "icon": "$(git-commit)"
-      },
-      {
-        "command": "sundgren.showHistoryWithOther",
-        "title": "sundgren: Show History With Another Repository…"
-      },
-      {
-        "command": "sundgren.showContainment",
-        "title": "sundgren: Show Containment",
-        "icon": "$(git-compare)"
-      },
-      {
-        "command": "sundgren.inspect",
-        "title": "sundgren: Inspect Branch"
-      },
-      {
-        "command": "sundgren.showOrigin",
-        "title": "sundgren: Show Origin",
-        "icon": "$(repo-forked)"
-      },
-      {
-        "command": "sundgren.inspectOrigin",
-        "title": "sundgren: Inspect Origin"
-      },
-      {
-        "command": "sundgren.showOutline",
-        "title": "sundgren: Show Outline",
-        "icon": "$(list-tree)"
-      },
-      {
-        "command": "sundgren.menu",
-        "title": "sundgren: Menu"
       }
     ],
     "icons": {
@@ -90,20 +55,6 @@
       }
     },
     "menus": {
-      "commandPalette": [
-        {
-          "command": "sundgren.inspect",
-          "when": "false"
-        },
-        {
-          "command": "sundgren.inspectOrigin",
-          "when": "false"
-        },
-        {
-          "command": "sundgren.menu",
-          "when": "false"
-        }
-      ],
       "scm/title": [
         {
           "command": "sundgren.showHistory",
@@ -116,11 +67,6 @@
           "command": "sundgren.showHistory",
           "when": "scmProvider == git && config.sundgren.show.sourceControlMenu",
           "group": "sundgren@1"
-        },
-        {
-          "command": "sundgren.showContainment",
-          "when": "scmProvider == git && config.sundgren.show.sourceControlMenu",
-          "group": "sundgren@2"
         }
       ]
     },
@@ -136,7 +82,7 @@
         "sundgren.base": {
           "type": "string",
           "default": "",
-          "markdownDescription": "The canonical branch for **Show Containment**: a branch's work is what it added since it left this one. Empty: the repository's default branch (what `origin/HEAD` points at, else `main` or `master`)."
+          "markdownDescription": "The base for **Show History**: the reference line every branch is placed against. Empty: the repository's default branch (what `origin/HEAD` points at, else `main` or `master`)."
         },
         "sundgren.protected": {
           "type": "array",
@@ -170,7 +116,7 @@
         "sundgren.show.statusBar": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Show the sundgren tree in the status bar: a menu of **sundgren: Show History**, **Show Containment** and **Show Outline**."
+          "markdownDescription": "Show the sundgren tree in the status bar: it opens **sundgren: Show History**."
         },
         "sundgren.show.sourceControlButton": {
           "type": "boolean",
@@ -180,7 +126,7 @@
         "sundgren.show.sourceControlMenu": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Show **sundgren: Show History** and **sundgren: Show Containment** when you right-click a repository in the Source Control view."
+          "markdownDescription": "Show **sundgren: Show History** when you right-click a repository in the Source Control view."
         }
       }
     }

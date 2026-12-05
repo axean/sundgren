@@ -1,8 +1,15 @@
 // Messages between the extension and its pages. No VS Code, no DOM.
 
-import type { Meta } from "./containment.js";
 import type { BranchState, CommitStat } from "./git.js";
 import { isShowMode, type Graph, type ShowMode } from "./graph.js";
+
+/** About the extension and the binary it runs, for the page's footer. */
+export interface Meta {
+  readonly version: string;
+  readonly commit: string;
+  /** `sundgren --version` of the binary, and where it was found. */
+  readonly binary: string;
+}
 
 /** From the extension to the history page. */
 export type ToPage =
@@ -31,13 +38,11 @@ export type ToPage =
   | { readonly type: "states"; readonly states: readonly BranchState[] };
 
 /**
-What the history map shows: branches chosen by `show` (`like` names the branch of mode
-`like`), the first `branches` of them and `pins`, less `hides`, over `commits` first-parent
-commits of the base.
+What the history map shows: branches chosen by `show`, the first `branches` of them and `pins`,
+less `hides`, over `commits` first-parent commits of the base.
 */
 export interface View {
   readonly show: ShowMode;
-  readonly like?: string;
   readonly branches: number;
   readonly commits: number;
   /** Branches ticked on in the page's branch list. */
@@ -57,48 +62,19 @@ export type Selection =
   | { readonly kind: "commit"; readonly oid: string }
   | { readonly kind: "lane"; readonly name: string };
 
-/**
-A control in a page's toolbar: what the user wants to change; `like` picks a branch to rank by;
-on the origin page, `other` picks another repository and `refs` its commits.
-*/
-export type Control = "repository" | "base" | "target" | "comments" | "like" | "other" | "refs";
+/** A control in the toolbar: what the user wants to change. */
+export type Control = "repository" | "base";
 
-const CONTROLS = new Set<string>([
-  "repository",
-  "base",
-  "target",
-  "comments",
-  "like",
-  "other",
-  "refs",
-]);
-
-/** A file at a commit: `oid` is a commit id in hex, `path` relative to the repository. */
-export interface Revision {
-  readonly oid: string;
-  readonly path: string;
-}
+const CONTROLS = new Set<string>(["repository", "base"]);
 
 /**
-From a page to the extension: it has loaded; it has drawn the graph of `oid`; the user asked to see
-`line` of the file (the outline page); on the containment and history pages, to change `control`;
-on the containment page, to inspect `branch` (at `path` and `line`) or see the history with it; on
-the inspect page, to open a file at a commit; on the history page, another view, a click, or to
-open a commit on its host.
+From the page to the extension: it has loaded; it has drawn the graph of `oid`; the user asked to
+change `control`, for another view, clicked, or asked to open a commit on its host.
 */
 export type FromPage =
   | { readonly type: "ready" }
   | { readonly type: "rendered"; readonly oid: string; readonly rows: number }
-  | { readonly type: "reveal"; readonly line: number }
   | { readonly type: "choose"; readonly control: Control }
-  | {
-      readonly type: "inspect";
-      readonly branch: string;
-      readonly path?: string;
-      readonly line?: number;
-    }
-  | { readonly type: "open"; readonly revision: Revision; readonly line?: number }
-  | { readonly type: "history"; readonly branch?: string }
   | ({ readonly type: "view" } & View)
   | { readonly type: "select"; readonly selection: Selection }
   | { readonly type: "openCommit"; readonly oid: string };
@@ -109,21 +85,9 @@ function isObject(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isLine(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
-}
-
 /** A commit id: hex only, so it can't be taken for an option or another kind of revision. */
 function isOid(value: unknown): value is string {
   return typeof value === "string" && /^[\da-f]{4,64}$/u.test(value);
-}
-
-function isPath(value: unknown): value is string {
-  return typeof value === "string" && value !== "" && !value.includes("\0");
-}
-
-function isRevision(value: unknown): value is Revision {
-  return isObject(value) && isOid(value["oid"]) && isPath(value["path"]);
 }
 
 function isCount(value: unknown): value is number {
@@ -146,7 +110,7 @@ function isBranchNames(value: unknown): value is string[] {
 }
 
 function parseView(value: Fields): FromPage | undefined {
-  const { show, like, branches, commits, pins, hides, since, until } = value;
+  const { show, branches, commits, pins, hides, since, until } = value;
   if (
     !isShowMode(show) ||
     !isCount(branches) ||
@@ -160,7 +124,7 @@ function parseView(value: Fields): FromPage | undefined {
   ) {
     return undefined;
   }
-  const view = {
+  return {
     type: "view",
     show,
     branches,
@@ -169,11 +133,7 @@ function parseView(value: Fields): FromPage | undefined {
     hides,
     ...(since !== undefined && { since }),
     ...(until !== undefined && { until }),
-  } as const;
-  if (like === undefined) {
-    return show === "like" ? undefined : view;
-  }
-  return isBranchName(like) ? { ...view, like } : undefined;
+  };
 }
 
 function parseSelection(value: unknown): Selection | undefined {
@@ -187,46 +147,9 @@ function parseSelection(value: unknown): Selection | undefined {
   return kind === "lane" && typeof name === "string" && name !== "" ? { kind, name } : undefined;
 }
 
-function parseInspect(value: Fields): FromPage | undefined {
-  const { branch, path, line } = value;
-  if (typeof branch !== "string" || branch === "") {
-    return undefined;
-  }
-  if (path !== undefined && !isPath(path)) {
-    return undefined;
-  }
-  if (line !== undefined && !isLine(line)) {
-    return undefined;
-  }
-  return {
-    type: "inspect",
-    branch,
-    ...(path !== undefined && { path }),
-    ...(line !== undefined && { line }),
-  };
-}
-
-function parseOpen(value: Fields): FromPage | undefined {
-  const { revision, line } = value;
-  if (!isRevision(revision)) {
-    return undefined;
-  }
-  if (line === undefined) {
-    return { type: "open", revision };
-  }
-  return isLine(line) ? { type: "open", revision, line } : undefined;
-}
-
-/** The messages about the history page: open it, another view, a click, a commit to open. */
+/** The messages about the map: another view, a click, a commit to open. */
 function parseHistoryMessage(value: Fields): FromPage | undefined {
   switch (value["type"]) {
-    case "history": {
-      const { branch } = value;
-      if (branch === undefined) {
-        return { type: "history" };
-      }
-      return typeof branch === "string" && branch !== "" ? { type: "history", branch } : undefined;
-    }
     case "view": {
       return parseView(value);
     }
@@ -259,21 +182,11 @@ export function parseFromPage(value: unknown): FromPage | undefined {
         ? { type: "rendered", oid, rows }
         : undefined;
     }
-    case "reveal": {
-      const { line } = value;
-      return isLine(line) ? { type: "reveal", line } : undefined;
-    }
     case "choose": {
       const { control } = value;
       return typeof control === "string" && CONTROLS.has(control)
         ? { type: "choose", control: control as Control }
         : undefined;
-    }
-    case "inspect": {
-      return parseInspect(value);
-    }
-    case "open": {
-      return parseOpen(value);
     }
     default: {
       return parseHistoryMessage(value);
