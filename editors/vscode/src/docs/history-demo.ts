@@ -100,13 +100,14 @@ function start(demo: DemoGraphs): void {
         break;
       }
       case "view": {
-        const { show, branches, commits, pins, hides, since, until } = message;
+        const { show, branches, commits, pins, hides, hideAuthors, since, until } = message;
         run({
           show,
           branches,
           commits,
           pins,
           hides,
+          ...(hideAuthors !== undefined && { hideAuthors }),
           ...(since !== undefined && { since }),
           ...(until !== undefined && { until }),
         });

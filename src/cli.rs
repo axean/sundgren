@@ -12,7 +12,7 @@ Git history as a branch map.
 
 Usage: sundgren graph [--base REV] [--show MODE] [--branches N] [--commits N]
                       [--since DATE] [--until DATE] [--protected PATTERN]... [--pin BRANCH]...
-                      [--hide BRANCH]... [--format json|text]
+                      [--hide BRANCH]... [--hide-author EMAIL]... [--format json|text]
 
 graph: a map of branches around the tip of the base, time running down, as
 sundgren.graph/4 JSON or as Unicode.
@@ -27,6 +27,8 @@ sundgren.graph/4 JSON or as Unicode.
                       (default main and master)
   --pin BRANCH        always show BRANCH; repeatable
   --hide BRANCH       never show BRANCH (not the base); repeatable
+  --hide-author EMAIL leave out branches with no commits of their own by anyone else (pinned
+                      ones stay); repeatable
   --format FORMAT     json (default) or text
 
 Options:
@@ -47,7 +49,7 @@ pub enum Command {
     Version,
     Graph {
         repo: PathBuf,
-        options: map::Options,
+        options: Box<map::Options>,
         format: Format,
     },
 }
@@ -137,6 +139,7 @@ where
                 "--protected",
                 "--pin",
                 "--hide",
+                "--hide-author",
                 "--since",
                 "--until",
                 "--format",
@@ -176,7 +179,7 @@ where
             let protected = parsed.all("--protected");
             Ok(Command::Graph {
                 repo: PathBuf::from(parsed.get("--repo").unwrap_or(".")),
-                options: map::Options {
+                options: Box::new(map::Options {
                     base: parsed.get("--base").unwrap_or_default().to_owned(),
                     show,
                     branches: count("--branches", 12, 0, 100)?,
@@ -188,9 +191,10 @@ where
                     },
                     pins: parsed.all("--pin"),
                     hides: parsed.all("--hide"),
+                    hide_authors: parsed.all("--hide-author"),
                     since: parsed.get("--since").map(str::to_owned),
                     until: parsed.get("--until").map(str::to_owned),
-                },
+                }),
                 format: format(parsed.get("--format"), Format::Json)?,
             })
         }
@@ -237,7 +241,7 @@ pub fn run(command: &Command) -> Result<()> {
             options,
             format,
         } => {
-            let mut options = options.clone();
+            let mut options = map::Options::clone(options);
             if options.base.is_empty() {
                 options.base = git::default_branch(repo)?;
             }

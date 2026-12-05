@@ -122,6 +122,7 @@ fn options(show: Show) -> Options {
         protected: vec!["main".to_owned(), "master".to_owned()],
         pins: Vec::new(),
         hides: Vec::new(),
+        hide_authors: Vec::new(),
         since: None,
         until: None,
     }
@@ -576,6 +577,46 @@ fn branches_say_where_they_are_and_who_wrote_them() {
     // Test commits are all by the same author.
     assert_eq!(b.authors.len(), 1);
     assert_eq!(doc.commits[0].email, b.authors[0]);
+}
+
+#[test]
+fn hiding_an_author_leaves_out_their_branches() {
+    let mut r = sketch();
+    r.run(&["switch", "-q", "-c", "grace-work", "main"]);
+    r.tick();
+    r.run(&[
+        "-c",
+        "user.email=grace@example.com",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "g1",
+    ]);
+    let all = map_document(r.dir(), &options(Show::Local)).unwrap();
+    let me = all
+        .commits
+        .iter()
+        .find(|c| c.subject == "m1")
+        .unwrap()
+        .email
+        .clone();
+    let doc = map_document(
+        r.dir(),
+        &Options {
+            hide_authors: vec![me.clone()],
+            pins: vec!["feat-b".to_owned()],
+            ..options(Show::Local)
+        },
+    )
+    .unwrap();
+    // Listed: grace's branch, and feat-b, pinned by hand.
+    let listed: HashSet<&str> = doc.branches.iter().map(|b| b.name.as_str()).collect();
+    assert_eq!(listed, HashSet::from(["grace-work", "feat-b"]));
+    let drawn: HashSet<&str> = doc.lanes.iter().map(|l| l.branch.as_str()).collect();
+    assert_eq!(drawn, HashSet::from(["main", "grace-work", "feat-b"]));
+    // Only the base and hand pins are kept whatever their authors.
+    assert!(all.branches.len() > doc.branches.len());
 }
 
 #[test]

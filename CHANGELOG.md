@@ -9,8 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- VS Code History panel: with authors unticked in Authors, the Branches list shows only branches by
-  the authors still shown, and All, First N, Local and Remote act on those ([#64]).
+- VS Code History panel: unticking authors in Authors also leaves out branches with no commits of
+  their own by anyone still ticked, on the map and in Branches, so its buttons act only on the
+  rest. `sundgren graph --hide-author EMAIL` does the same ([#64]).
 
 ## [3.0.0] - 2026-12-05
 

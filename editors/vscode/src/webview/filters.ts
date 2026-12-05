@@ -44,14 +44,6 @@ export interface Group {
   readonly has: (branch: Branch, rank: number) => boolean;
 }
 
-/**
-Whether `branch` is in the branch list while the authors in `hiddenAuthors` are thinned out: it has
-commits of its own by an author still shown. Every branch is, when no author is thinned out.
-*/
-export function hasShownAuthor(branch: Branch, hiddenAuthors: ReadonlySet<string>): boolean {
-  return hiddenAuthors.size === 0 || branch.authors.some((email) => !hiddenAuthors.has(email));
-}
-
 /** The branch list's groups: all, the first `first`, local, remote. */
 export function groups(first: number): Group[] {
   return [

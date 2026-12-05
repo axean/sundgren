@@ -32,7 +32,8 @@ repository in the Source Control view opens History there.
   goes back to the first 12.
 - **Authors** lists who wrote the commits on the page, by email, as the repository's `.mailmap`
   maps them. Untick someone and their commits shrink to thin rows, the lines still running
-  through them.
+  through them, and branches with no commits of their own by anyone still ticked leave the map
+  and the Branches list (unless ticked there by hand).
 - **Dates** picks the days: the last 7, 30 or 90, or click a first and a last day in the
   calendar (a dot marks days with commits on the page). Any time goes back to the newest
   commits.
