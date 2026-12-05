@@ -14,7 +14,7 @@ import {
 } from "../graph.js";
 import { type FromPage, type Meta, type Selection, type ToPage, type View } from "../messages.js";
 import { controlButton, element, footer, repositoryControl, short } from "./common.js";
-import { authorsOf, calendar, groups, lastDays, wholeDays } from "./filters.js";
+import { authorsOf, hasShownAuthor, calendar, groups, lastDays, wholeDays } from "./filters.js";
 import { clock, dayKey, dayLabel, fileKinds, fileKindsText, formatTime } from "./format.js";
 import {
   cellX,
@@ -999,12 +999,14 @@ function searchBox(which: Popover, placeholder: string): HTMLInputElement {
 /** The branch list: search, group toggles, then every branch with its tick. */
 function branchList(graph: Graph): HTMLElement[] {
   const query = (state.queries.get("branches") ?? "").trim().toLowerCase();
-  const matches = graph.branches
+  // With authors thinned out, only branches by the shown ones: the groups act on those.
+  const shown = graph.branches
     .map((branch, rank) => ({ branch, rank }))
-    .filter(({ branch }) => branch.name.toLowerCase().includes(query));
+    .filter(({ branch }) => hasShownAuthor(branch, state.hiddenAuthors));
+  const matches = shown.filter(({ branch }) => branch.name.toLowerCase().includes(query));
   const first = state.view.branches;
   const buttons = element("div", "list-buttons");
-  for (const group of groups(first, state.hiddenAuthors)) {
+  for (const group of groups(first)) {
     const members = matches.filter(({ branch, rank }) => group.has(branch, rank));
     const isAll =
       members.length > 0 &&
@@ -1054,11 +1056,17 @@ function branchList(graph: Graph): HTMLElement[] {
   if (matches.length === 0) {
     items.append(element("div", "list-divider", "No branch matches."));
   }
-  return [
-    searchBox("branches", `Filter ${String(graph.branches.length)} branches`),
-    buttons,
-    items,
-  ];
+  const byOthers = graph.branches.length - shown.length;
+  if (byOthers > 0) {
+    items.append(
+      element(
+        "div",
+        "list-divider",
+        `${String(byOthers)} ${byOthers === 1 ? "branch" : "branches"} left out: no commits by the authors ticked in Authors.`,
+      ),
+    );
+  }
+  return [searchBox("branches", `Filter ${String(shown.length)} branches`), buttons, items];
 }
 
 /** The authors list: tick the authors whose commits are shown in full. */

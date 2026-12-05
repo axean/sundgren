@@ -44,9 +44,17 @@ export interface Group {
   readonly has: (branch: Branch, rank: number) => boolean;
 }
 
-/** The branch list's groups: the first `first`, local, remote, and by the shown authors. */
-export function groups(first: number, hiddenAuthors: ReadonlySet<string>): Group[] {
-  const found: Group[] = [
+/**
+Whether `branch` is in the branch list while the authors in `hiddenAuthors` are thinned out: it has
+commits of its own by an author still shown. Every branch is, when no author is thinned out.
+*/
+export function hasShownAuthor(branch: Branch, hiddenAuthors: ReadonlySet<string>): boolean {
+  return hiddenAuthors.size === 0 || branch.authors.some((email) => !hiddenAuthors.has(email));
+}
+
+/** The branch list's groups: all, the first `first`, local, remote. */
+export function groups(first: number): Group[] {
+  return [
     {
       label: "All",
       help: "Every branch in the list (as filtered): tick them all, or untick them all.",
@@ -68,14 +76,6 @@ export function groups(first: number, hiddenAuthors: ReadonlySet<string>): Group
       has: (branch) => !branch.local,
     },
   ];
-  if (hiddenAuthors.size > 0) {
-    found.push({
-      label: "By shown authors",
-      help: "Branches with commits of their own by the authors ticked in Authors.",
-      has: (branch) => branch.authors.some((email) => !hiddenAuthors.has(email)),
-    });
-  }
-  return found;
 }
 
 /** A day as unix seconds at its local start. */
