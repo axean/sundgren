@@ -1536,7 +1536,7 @@ function receive(message: ToPage): void {
       state.isRunning = false;
       state.progress = "";
       state.graph = graph;
-      state.error = graph === undefined ? "This isn't a sundgren.graph/3 document." : undefined;
+      state.error = graph === undefined ? "This isn't a sundgren.graph/4 document." : undefined;
       if (graph !== undefined && ticking.timer === undefined) {
         // Forget ticks of branches that are gone from the list.
         const listed = new Set(graph.branches.map((branch) => branch.name));

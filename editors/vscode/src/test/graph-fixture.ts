@@ -1,4 +1,4 @@
-// A hand-made sundgren.graph/3 document for the unit tests and for looking at the page without
+// A hand-made sundgren.graph/4 document for the unit tests and for looking at the page without
 // the binary. Time runs down, newest on top; one lane per grid column 0, 2, 4, ...
 //
 //   ○          f2   fix-x (in sync with origin/fix-x)

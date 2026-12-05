@@ -6,7 +6,7 @@ import type { DemoGraph } from "./host.js";
 const DAY = 86_400;
 
 /** The Show mode a view was made with. */
-export function modeOf(view: DemoGraph): string {
+function modeOf(view: DemoGraph): string {
   return view.show[1] ?? "";
 }
 

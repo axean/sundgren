@@ -12,7 +12,6 @@ import {
   parseChanges,
   parseNumstats,
   refsFingerprint,
-  parseRefNames,
 } from "../../git.js";
 import { git, makeRepository } from "../fixture.js";
 
@@ -221,13 +220,5 @@ describe("refsFingerprint", () => {
 
   it("is undefined outside a repository", async () => {
     assert.equal(await refsFingerprint(tmpdir()), undefined);
-  });
-});
-
-describe("parseRefNames", () => {
-  it("names branches and remote branches by their short names", () => {
-    const output =
-      "refs/heads/main\nrefs/heads/a/b\nrefs/remotes/origin/HEAD\nrefs/remotes/origin/x\n";
-    assert.deepEqual(parseRefNames(output), ["main", "a/b", "origin/x"]);
   });
 });

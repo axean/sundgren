@@ -6,7 +6,6 @@ import {
   parseBranchStates,
   parseChanges,
   parseNumstats,
-  parseRefNames,
   type BranchState,
   type CommitStat,
 } from "../git-output.js";
@@ -33,8 +32,6 @@ export interface RecordedGit {
   readonly status: Readonly<Record<string, string>>;
   /** `git log --raw --numstat` of the demo's commits, for their stats. */
   readonly numstat?: string;
-  /** `git for-each-ref --merged` of the base: the branches merged into it. */
-  readonly merged?: string;
 }
 
 /** The branches' states, as the extension makes them: with their work trees' changes. */
@@ -50,16 +47,11 @@ export function recordedStats(git: RecordedGit): Record<string, CommitStat> {
   return Object.fromEntries(parseNumstats(git.numstat ?? ""));
 }
 
-/** The branches merged into the base. */
-export function recordedMerged(git: RecordedGit): string[] {
-  return parseRefNames(git.merged ?? "");
-}
-
 function parseRecordedGit(value: unknown): RecordedGit | undefined {
   if (!isObject(value)) {
     return undefined;
   }
-  const { states, status, numstat, merged } = value;
+  const { states, status, numstat } = value;
   if (typeof states !== "string" || !isObject(status)) {
     return undefined;
   }
@@ -70,7 +62,6 @@ function parseRecordedGit(value: unknown): RecordedGit | undefined {
     states,
     status: Object.fromEntries(texts),
     ...(typeof numstat === "string" && { numstat }),
-    ...(typeof merged === "string" && { merged }),
   };
 }
 

@@ -135,19 +135,3 @@ export function parseNumstats(output: string): Map<string, CommitStat> {
   }
   return stats;
 }
-
-/**
-Branches and remote branches from `git for-each-ref --format=%(refname)` output, by short name
-(`main`, `origin/main`); remote HEADs left out.
-*/
-export function parseRefNames(output: string): string[] {
-  const names: string[] = [];
-  for (const ref of output.split("\n")) {
-    if (ref.startsWith("refs/heads/")) {
-      names.push(ref.slice("refs/heads/".length));
-    } else if (ref.startsWith("refs/remotes/") && !ref.endsWith("/HEAD")) {
-      names.push(ref.slice("refs/remotes/".length));
-    }
-  }
-  return names;
-}
