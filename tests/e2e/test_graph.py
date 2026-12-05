@@ -75,7 +75,7 @@ def test_map_of_a_merge(repo: Path) -> None:
     doc = graph("--repo", str(repo))
     assert doc["repository"] == str(repo.resolve())
     assert doc["base"]["name"] == "main"
-    assert doc["show"] == {"mode": "local", "like": None}
+    assert doc["show"] == {"mode": "local"}
     lanes = {lane["name"]: lane for lane in doc["lanes"]}
     assert lanes["main"]["kind"] == "reference"
     assert lanes["main"]["protected"] is True
@@ -88,12 +88,6 @@ def test_map_of_a_merge(repo: Path) -> None:
     refs = {c["subject"]: c["refs"] for c in doc["commits"]}
     assert sorted(refs["m"]) == ["main", "v1"]
     assert refs["w1"] == ["origin/work"]
-
-
-def test_like_ranks_against_a_branch(repo: Path) -> None:
-    doc = graph("--repo", str(repo), "--like", "work", "--branches", "1")
-    assert doc["show"]["mode"] == "like"
-    assert doc["show"]["like"]["name"] == "work"
 
 
 def test_map_as_text(repo: Path) -> None:

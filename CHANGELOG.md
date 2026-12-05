@@ -7,6 +7,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Removed
+
+- `sundgren contain`, `relate-repos`, `origin` and `outline`; `graph` is the only command.
+- `sundgren graph --like`, `--fuzzy`, `--compare-repo` and `--name`.
+- VS Code: Show Containment, Inspect, Show Origin, Show Outline, and Show History With Another
+  Repository. Show History is the only command; the status bar tree opens it.
+- VS Code History panel: Show "Like a branch…".
+
+### Changed
+
+- `sundgren graph --format json` prints `sundgren.graph/4`: no `threshold`, `other`, `show.like`,
+  lane `score` or commit `marks`, and no mode `like`.
+
 ## [2.1.1] - 2026-11-07
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/axean/sundgren/schema/graph.schema.json",
-  "title": "sundgren.graph/3",
+  "title": "sundgren.graph/4",
   "description": "A map of branches around the tip of a base branch, from `sundgren graph`. Time runs down: one grid row per commit (newest at the top) with a spacer row between commits, one grid column per lane with a spacer column between lanes. The base is the reference lane; the other lanes are the branches chosen by `show`. The drawing is a grid of cells, one character each: `sundgren graph --format text` prints the same grid as Unicode (folded).",
   "type": "object",
   "required": [
@@ -9,7 +9,6 @@
     "repository",
     "base",
     "show",
-    "threshold",
     "page",
     "branches",
     "lanes",
@@ -20,7 +19,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "sundgren.graph/3"
+      "const": "sundgren.graph/4"
     },
     "repository": {
       "type": "string",
@@ -33,10 +32,6 @@
     "show": {
       "$ref": "#/$defs/show"
     },
-    "threshold": {
-      "type": "number",
-      "description": "Fuzzy threshold of the containment ranking (above 1: exact only)."
-    },
     "page": {
       "$ref": "#/$defs/page"
     },
@@ -45,7 +40,7 @@
       "items": {
         "$ref": "#/$defs/branch"
       },
-      "description": "The branches that can be shown besides the base and the `like` branch, in `show` order: those with commits on the page, and the pinned ones. Shown: the first `--branches` and the pinned ones, less the hidden (`--hide`). A lane's `branch` names it."
+      "description": "The branches that can be shown besides the base, in `show` order: those with commits on the page, and the pinned ones. Shown: the first `--branches` and the pinned ones, less the hidden (`--hide`). A lane's `branch` names it."
     },
     "lanes": {
       "type": "array",
@@ -69,45 +64,9 @@
     },
     "grid": {
       "$ref": "#/$defs/grid"
-    },
-    "other": {
-      "type": "object",
-      "description": "With `--compare-repo`: the other repository. Its branches are remote lanes `NAME/BRANCH`; left out without one.",
-      "required": ["name", "repository", "base", "marks"],
-      "additionalProperties": false,
-      "properties": {
-        "name": { "type": "string" },
-        "repository": { "type": "string" },
-        "base": {
-          "$ref": "#/$defs/named",
-          "description": "Its base, as a lane name (pinned)."
-        },
-        "marks": {
-          "type": "array",
-          "description": "All of `sundgren relate-repos`'s marks, on the page or not (see relate-repos.schema.json).",
-          "items": {
-            "type": "object",
-            "required": ["oid", "kind"],
-            "additionalProperties": false,
-            "properties": {
-              "oid": { "$ref": "#/$defs/oid" },
-              "kind": { "$ref": "#/$defs/mark_kind" },
-              "side": { "$ref": "#/$defs/mark_side" },
-              "count": { "type": "integer", "minimum": 1 }
-            }
-          }
-        }
-      }
     }
   },
   "$defs": {
-    "mark_kind": {
-      "enum": ["copy-point", "last-sync", "newest-shared", "sync-merge"]
-    },
-    "mark_side": {
-      "enum": ["this", "other"],
-      "description": "Whose copy point or sync merge: the base it is on (this repository's or the other's)."
-    },
     "oid": {
       "type": "string",
       "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
@@ -143,7 +102,6 @@
         "only",
         "ahead",
         "behind",
-        "score",
         "fork",
         "tip",
         "before"
@@ -189,7 +147,7 @@
         },
         "pinned": {
           "type": "boolean",
-          "description": "Shown regardless of rank: the base, the `like` branch, `--pin`."
+          "description": "Shown regardless of rank: the base, `--pin`."
         },
         "merged": {
           "type": "boolean",
@@ -208,10 +166,6 @@
           "type": "integer",
           "minimum": 0,
           "description": "Base commits not in the lane."
-        },
-        "score": {
-          "type": ["number", "null"],
-          "description": "Mode `like`: how much of the branch's work is found in the `like` branch's (0 to 1); null otherwise, for pinned lanes, and when a side added nothing."
         },
         "fork": {
           "oneOf": [
@@ -295,24 +249,6 @@
             "minimum": 0
           },
           "description": "Lanes it is drawn on (two for a commit shared by twins)."
-        },
-        "marks": {
-          "type": "array",
-          "description": "With `--compare-repo`: where the two repositories split and synced, at this commit. Left out if none.",
-          "items": {
-            "type": "object",
-            "required": ["kind"],
-            "additionalProperties": false,
-            "properties": {
-              "kind": { "$ref": "#/$defs/mark_kind" },
-              "side": { "$ref": "#/$defs/mark_side" },
-              "count": {
-                "type": "integer",
-                "minimum": 1,
-                "description": "For a sync merge: the commits it brought in."
-              }
-            }
-          }
         }
       }
     },
@@ -377,23 +313,12 @@
     "show": {
       "type": "object",
       "description": "How the branches besides the base were chosen.",
-      "required": ["mode", "like"],
+      "required": ["mode"],
       "additionalProperties": false,
       "properties": {
         "mode": {
-          "enum": ["local", "recent", "mine", "like"],
-          "description": "local: local branches first, then remote ones, newest work first; recent: newest work first; mine: branches with commits by the git user.email first; like: most contained in `like` first (`contain`'s matching)."
-        },
-        "like": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/named"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The branch of mode `like`; null otherwise."
+          "enum": ["local", "recent", "mine"],
+          "description": "local: local branches first, then remote ones, newest work first; recent: newest work first; mine: branches with commits by the git user.email first."
         }
       }
     },

@@ -197,11 +197,10 @@ const CELLS = new GridBuilder()
   .build();
 
 export const GRAPH: Graph = {
-  schema: "sundgren.graph/3",
+  schema: "sundgren.graph/4",
   repository: "/r",
   base: { name: "main", oid: oid("m5") },
   show: { mode: "local" },
-  threshold: 0.9,
   page: { commits: 50, more: true, newer: false },
   branches: [
     { name: "fix-x", local: true, authors: ["ada@example.com"] },

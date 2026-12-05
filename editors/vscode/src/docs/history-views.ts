@@ -7,7 +7,7 @@ const DAY = 86_400;
 
 /** The Show mode a view was made with. */
 export function modeOf(view: DemoGraph): string {
-  return view.show[0] === "--like" ? "like" : (view.show[1] ?? "");
+  return view.show[1] ?? "";
 }
 
 /** How alike two lists of hidden branches are: 1 for the same, 0 for nothing in common. */

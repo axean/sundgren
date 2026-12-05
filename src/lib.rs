@@ -1,14 +1,8 @@
-//! sundgren: git history as a graph, how much work branches share, and how it reads code.
+//! sundgren: a git history viewer, as a branch map.
 
 pub mod cli;
-pub mod contain;
 pub mod git;
-pub mod join;
 pub mod map;
-pub mod origin;
-pub mod relate_repos;
-pub mod similarity;
-pub mod syntax;
 #[cfg(test)]
 mod test_support;
 

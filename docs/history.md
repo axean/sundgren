@@ -12,10 +12,9 @@ like a circuit board. This is that panel, on a made-up repository:
 ## In VS Code
 
 Run **sundgren: Show History** from the Command Palette, the tree in the status bar,
-or the button in the Source Control title bar, and pick a base (the same default as Containment). From the Containment panel,
-**History** opens it with Containment's base, showing the branches most like its target; the
-**History** button under an open branch also pins that branch. `sundgren.show.*` in Settings
-hides the status bar tree and the Source Control button and menu.
+or the button in the Source Control title bar. The base is the `sundgren.base` setting, else the
+repository's default branch, else you pick one. `sundgren.show.*` in Settings hides the status bar
+tree and the Source Control button and menu.
 
 With several repositories (open folders, repositories in folders below them, their submodules,
 the active file's), it asks which one
@@ -30,8 +29,8 @@ repository in the Source Control view opens History there.
   the whole commit message. Click the hash to open the commit on its host: GitHub on github.com,
   GitLab's commit page on any other host, from the `origin` remote (else the base's remote). A label gives the branch's ahead (↑) and behind (↓) counts against the base, then its stage
   and its state as symbols (below); hover one for what it means.
-- **Show** picks the branches: local first, recent activity, mine (commits by your
-  `user.email`), or like a branch (most contained in it, as in Containment). The first 12 are
+- **Show** picks the branches: local first, recent activity, or mine (commits by your
+  `user.email`). The first 12 are
   shown; **Branches** lists them all in that order: tick or untick any, and the map follows.
   All, First 12, Local and Remote tick a whole group (or untick it, if it is all ticked); Reset
   goes back to the first 12.
@@ -54,11 +53,6 @@ repository in the Source Control view opens History there.
 - A lane broken around a horizontal line passes under it, it doesn't join it. A pad at the
   bottom: the lane goes on in older history; the line under the map says how many commits.
 - The legend under the map lists the markings in use.
-- **sundgren: Show History With Another Repository…** asks for a clone of a related
-  repository (a copy, a fork, a mirror) and adds its branches as a remote named after its folder,
-  its base pinned. Badges mark where the two split and synced: each base's copy point, the last
-  sync, the newest shared commit, and merges that brought in the other's commits (sync +N). See
-  [Relate repositories](relate-repos.md).
 
 ### Stages and state
 
@@ -101,10 +95,7 @@ The extension runs the `sundgren` binary bundled with it:
 $ sundgren graph --repo . --base main --show local --format text
 ```
 
-With `--compare-repo DIR` (and `--name NAME`), the same with another repository, as in VS Code; the
-text marks commits with tags like `[main left here]` (a copy point) and `[sync +6]`.
-
-`--format json` prints a `sundgren.graph/3` document
+`--format json` prints a `sundgren.graph/4` document
 ([schema](https://github.com/axean/sundgren/blob/main/schema/graph.schema.json)): the lanes, the
 commits, the folds, and the drawing as a grid of cells, one character each, which the panel draws
 as is.

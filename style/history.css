@@ -1,5 +1,4 @@
-/* The history panel, and the base of the other panels (page, header, rows). Colours and fonts
-   come from brand.css. */
+/* The history panel. Colours and fonts come from brand.css. */
 
 /* Room for the scrollbar always, so the layout doesn't shift when one appears. */
 html {
@@ -640,8 +639,7 @@ body {
   color: var(--color);
 }
 
-.lane-counts,
-.lane-score {
+.lane-counts {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1007,23 +1005,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Marks of another repository (`--compare-repo`): where the two split and synced, in the label
-   column, on a line of their own. */
-.mark-badges {
-  align-items: center;
-  min-height: 24px;
-  overflow: hidden;
-}
-
-/* Badges in the marks: room to read them. */
-.mark-badges .badge {
-  font-size: 11px;
-  line-height: 15px;
-  white-space: nowrap;
-}
-
 /* Panels too narrow for every column (the page sets data-fit from the columns' widths): the
-   subject gives way, then the author goes (1), then the labels' stage, state and score (2: name
+   subject gives way, then the author goes (1), then the labels' stage and state (2: name
    and counts only, the rest is in their hover text), then the stats (3, and the subject may get narrower). */
 body[data-fit="1"] :is(.hrow, .columns) {
   grid-template-columns:
@@ -1055,13 +1038,125 @@ body:is([data-fit="2"], [data-fit="3"]) :is(.lane-label, .columns .refs) {
 }
 
 body:is([data-fit="2"], [data-fit="3"])
-  :is(
-    .lane-stage,
-    .lane-state,
-    .lane-score,
-    .column-stage,
-    .column-state,
-    .column-help
-  ) {
+  :is(.lane-stage, .lane-state, .column-stage, .column-state, .column-help) {
   display: none;
+}
+
+/* The header: the title line, then a toolbar of controls. */
+.header.stacked {
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+}
+
+.control {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--hover);
+  font: inherit;
+  cursor: pointer;
+}
+
+.control:hover {
+  border-color: var(--accent);
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.control-label {
+  color: var(--muted);
+}
+
+/* A branch name in a control: cut short rather than wrapping the toolbar; full name on hover. */
+.control-value {
+  display: inline-block;
+  max-width: 14em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+/* The title line: one line, cut short if a branch name is long. */
+.heading .title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Controls that belong together stay on one line; the toolbar wraps between groups. */
+.control {
+  white-space: nowrap;
+}
+
+.control-caret {
+  color: var(--muted);
+}
+
+.header .title {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.legend {
+  color: var(--muted);
+  margin: 8px 12px;
+  max-width: 70em;
+  line-height: 1.5;
+}
+
+.link {
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+  color: var(--accent-text);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin-top: 24px;
+  padding: 14px 12px 18px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.footer-name {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.footer a {
+  color: var(--accent-text);
 }

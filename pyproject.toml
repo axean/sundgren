@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "sundgren"
 version = "2.1.1"
-description = "View, understand and measure what git repositories contain, and how they compare: command line and VS Code extension"
+description = "A git history viewer: a map of a repository's branches around a base branch: command line and VS Code extension"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -19,8 +19,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: POSIX",
     "Programming Language :: Rust",
-    "Topic :: Software Development :: Quality Assurance",
-    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Version Control :: Git",
 ]
 
 [project.urls]

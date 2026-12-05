@@ -1,4 +1,4 @@
-// The sundgren.graph/3 document (schema/graph.schema.json) and a check that JSON is one.
+// The sundgren.graph/4 document (schema/graph.schema.json) and a check that JSON is one.
 // Shared by the extension and the webview; no VS Code, no DOM. The schema's nulls become
 // missing optional fields here.
 
@@ -8,12 +8,11 @@ export interface Named {
   readonly oid: string;
 }
 
-export type ShowMode = "local" | "recent" | "mine" | "like";
+export type ShowMode = "local" | "recent" | "mine";
 
-/** How the branches besides the base were chosen; `like` only in mode `like`. */
+/** How the branches besides the base were chosen. */
 export interface Show {
   readonly mode: ShowMode;
-  readonly like?: Named;
 }
 
 /** How much history is drawn, and whether there is older history. */
@@ -60,8 +59,6 @@ export interface Lane {
   readonly only?: "local" | "remote";
   readonly ahead: number;
   readonly behind: number;
-  /** Mode `like`: how much of its work is in the `like` branch, 0 to 1. */
-  readonly score?: number;
   /** The commit it leaves from; missing for the reference. */
   readonly fork?: string;
   readonly tip: string;
@@ -83,28 +80,6 @@ export interface Commit {
   readonly refs: readonly string[];
   readonly row: number;
   readonly lanes: readonly number[];
-  /** With another repository: where the two split and synced, at this commit. */
-  readonly marks?: readonly Mark[];
-}
-
-export type MarkKind = "copy-point" | "last-sync" | "newest-shared" | "sync-merge";
-
-/** A mark from `sundgren relate-repos`. */
-export interface Mark {
-  readonly kind: MarkKind;
-  /** Whose copy point or sync merge: the base it is on. */
-  readonly side?: "this" | "other";
-  /** For a sync merge: the commits it brought in. */
-  readonly count?: number;
-}
-
-/** The other repository of a map with two (`--compare-repo`). */
-export interface Other {
-  /** Its branches are remote lanes `name/branch`. */
-  readonly name: string;
-  readonly repository: string;
-  /** Its base, as a lane name. */
-  readonly base: Named;
 }
 
 /** A run of commits on one lane that can be drawn as one row. */
@@ -140,20 +115,18 @@ export interface Grid {
 }
 
 export interface Graph {
-  readonly schema: "sundgren.graph/3";
+  readonly schema: "sundgren.graph/4";
   readonly repository: string;
   readonly base: Named;
   readonly show: Show;
-  readonly threshold: number;
   readonly page: Page;
-  /** Branches that can be shown besides the base and the `like` one, in `show` order. */
+  /** Branches that can be shown besides the base, in `show` order. */
   readonly branches: readonly Branch[];
   readonly lanes: readonly Lane[];
   /** Newest first (by row). */
   readonly commits: readonly Commit[];
   readonly folds: readonly Fold[];
   readonly grid: Grid;
-  readonly other?: Other;
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -209,11 +182,7 @@ function parseNamed(value: unknown): Named | undefined {
     : undefined;
 }
 
-function isNamed(value: unknown): value is Named {
-  return parseNamed(value) !== undefined;
-}
-
-const SHOW_MODES = new Set<unknown>(["local", "recent", "mine", "like"]);
+const SHOW_MODES = new Set<unknown>(["local", "recent", "mine"]);
 const LANE_KINDS = new Set<unknown>(["reference", "local", "remote"]);
 const SIDES_ONLY = new Set<unknown>(["local", "remote"]);
 const NODES = new Set<unknown>(["commit", "connector"]);
@@ -235,12 +204,7 @@ function isNode(value: unknown): value is "commit" | "connector" {
 }
 
 function parseShow(value: unknown): Show | undefined {
-  if (!isObject(value) || !isShowMode(value["mode"])) {
-    return undefined;
-  }
-  const like = new Optional(value["like"], isNamed);
-  const named = like.value === undefined ? undefined : parseNamed(like.value);
-  return like.isValid ? { mode: value["mode"], ...field("like", named) } : undefined;
+  return isObject(value) && isShowMode(value["mode"]) ? { mode: value["mode"] } : undefined;
 }
 
 function parsePage(value: unknown): Page | undefined {
@@ -274,7 +238,7 @@ function parseBranch(value: unknown): Branch | undefined {
     : undefined;
 }
 
-type LaneOptions = Pick<Lane, "family" | "twin" | "remote" | "only" | "score" | "fork" | "before">;
+type LaneOptions = Pick<Lane, "family" | "twin" | "remote" | "only" | "fork" | "before">;
 
 /** The lane's required fields, if they are all there. */
 function laneBasics(value: Fields): Omit<Lane, keyof LaneOptions> | undefined {
@@ -317,10 +281,9 @@ function parseLane(value: unknown): Lane | undefined {
   const twin = new Optional(value["twin"], isCount);
   const remote = new Optional(value["remote"], isString);
   const only = new Optional(value["only"], isOnly);
-  const score = new Optional(value["score"], isNumber);
   const fork = new Optional(value["fork"], isOid);
   const before = new Optional(value["before"], isCount);
-  const options = [family, twin, remote, only, score, fork, before];
+  const options = [family, twin, remote, only, fork, before];
   if (basics === undefined || options.some((option) => !option.isValid)) {
     return undefined;
   }
@@ -330,47 +293,9 @@ function parseLane(value: unknown): Lane | undefined {
     ...field("twin", twin.value),
     ...field("remote", remote.value),
     ...field("only", only.value),
-    ...field("score", score.value),
     ...field("fork", fork.value),
     ...field("before", before.value),
   };
-}
-
-const MARK_KINDS: ReadonlySet<unknown> = new Set([
-  "copy-point",
-  "last-sync",
-  "newest-shared",
-  "sync-merge",
-]);
-
-function isMarkKind(value: unknown): value is MarkKind {
-  return MARK_KINDS.has(value);
-}
-
-function isSide(value: unknown): value is "this" | "other" {
-  return value === "this" || value === "other";
-}
-
-function parseMark(value: unknown): Mark | undefined {
-  if (!isObject(value) || !isMarkKind(value["kind"])) {
-    return undefined;
-  }
-  const side = new Optional(value["side"], isSide);
-  const count = new Optional(value["count"], isCount);
-  return side.isValid && count.isValid
-    ? { kind: value["kind"], ...field("side", side.value), ...field("count", count.value) }
-    : undefined;
-}
-
-function parseOther(value: unknown): Other | undefined {
-  if (!isObject(value)) {
-    return undefined;
-  }
-  const { name, repository } = value;
-  const base = parseNamed(value["base"]);
-  return base !== undefined && isString(name) && isString(repository)
-    ? { name, repository, base }
-    : undefined;
 }
 
 function parseCommit(value: unknown): Commit | undefined {
@@ -378,10 +303,6 @@ function parseCommit(value: unknown): Commit | undefined {
     return undefined;
   }
   const { oid, parents, author, email, committed, subject, body, refs, row, lanes } = value;
-  const marks = value["marks"] === undefined ? [] : parseAll(value["marks"], parseMark);
-  if (marks === undefined) {
-    return undefined;
-  }
   return isOid(oid) &&
     isArrayOf(parents, isOid) &&
     isString(author) &&
@@ -404,7 +325,6 @@ function parseCommit(value: unknown): Commit | undefined {
         refs,
         row,
         lanes,
-        ...(marks.length > 0 && { marks }),
       }
     : undefined;
 }
@@ -501,10 +421,10 @@ function isConsistent(graph: Graph): boolean {
 
 /** `value` as a graph document, or undefined if it isn't one. */
 export function parseGraph(value: unknown): Graph | undefined {
-  if (!isObject(value) || value["schema"] !== "sundgren.graph/3") {
+  if (!isObject(value) || value["schema"] !== "sundgren.graph/4") {
     return undefined;
   }
-  const { repository, threshold } = value;
+  const { repository } = value;
   const branches = parseAll(value["branches"], parseBranch);
   const base = parseNamed(value["base"]);
   const show = parseShow(value["show"]);
@@ -513,8 +433,6 @@ export function parseGraph(value: unknown): Graph | undefined {
   const commits = parseAll(value["commits"], parseCommit);
   const folds = parseAll(value["folds"], parseFold);
   const grid = parseGrid(value["grid"]);
-  const hasOther = value["other"] !== undefined;
-  const other = hasOther ? parseOther(value["other"]) : undefined;
   if (
     branches === undefined ||
     base === undefined ||
@@ -524,25 +442,21 @@ export function parseGraph(value: unknown): Graph | undefined {
     commits === undefined ||
     folds === undefined ||
     grid === undefined ||
-    !isString(repository) ||
-    !isNumber(threshold) ||
-    (hasOther && other === undefined)
+    !isString(repository)
   ) {
     return undefined;
   }
   const graph: Graph = {
-    schema: "sundgren.graph/3",
+    schema: "sundgren.graph/4",
     repository,
     base,
     show,
-    threshold,
     page,
     branches,
     lanes,
     commits,
     folds,
     grid,
-    ...field("other", other),
   };
   return isConsistent(graph) ? graph : undefined;
 }

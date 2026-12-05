@@ -1,8 +1,7 @@
 // The history page: a vertical map of branches around the tip of a base branch, newest on top,
-// drawn from the grid of a sundgren.graph/3 document as SVG, beside a table of the commits.
+// drawn from the grid of a sundgren.graph/4 document as SVG, beside a table of the commits.
 // Runs in the webview (a browser); bundled to dist/webview.js.
 
-import type { Meta } from "../containment.js";
 import type { BranchState, CommitStat } from "../git.js";
 import {
   isShowMode,
@@ -11,20 +10,16 @@ import {
   type Commit,
   type Graph,
   type Lane,
-  type Mark,
-  type MarkKind,
   type ShowMode,
 } from "../graph.js";
-import { type FromPage, type Selection, type ToPage, type View } from "../messages.js";
+import { type FromPage, type Meta, type Selection, type ToPage, type View } from "../messages.js";
 import { stageMark, stateMarks } from "../stage.js";
 import {
-  badge,
   controlButton,
   element,
   footer,
   legendHelp,
   markSpan,
-  percent,
   repositoryControl,
   short,
 } from "./common.js";
@@ -51,11 +46,10 @@ const CH = 7.2;
 /** Lane names get this many characters at least, and at most. */
 const NAME_MIN = 8;
 const NAME_MAX = 24;
-/** The label's other columns, in characters: ↑↓ counts, stage, state, the Like score. */
+/** The label's other columns, in characters: ↑↓ counts, stage, state. */
 const COUNTS_CH = 9;
 const STAGE_CH = 5;
 const STATE_CH = 7;
-const SCORE_CH = 5;
 const LABEL_GAPS = 4 * 8;
 /** The stats column (9ch, 10px, 7ch, 7ch and their gaps in history.css), and what the rest of a
 row needs: the hash, the narrowest subject, the author, the gaps between columns and the map's
@@ -73,7 +67,7 @@ const AXIS_EXTRA = 22;
 /** How long the branch list waits for more ticks before it asks for the map. */
 const TICK_WAIT_MS = 350;
 
-const SHOW_TEXT: Readonly<Record<Exclude<ShowMode, "like">, string>> = {
+const SHOW_TEXT: Readonly<Record<ShowMode, string>> = {
   local: "Local first",
   recent: "Recent activity",
   mine: "Mine",
@@ -198,10 +192,6 @@ function laneSummary(lane: Lane, graph: Graph): string {
   }
   if (lane.only === "remote") {
     parts.push("Only on the remote.");
-  }
-  const like = graph.show.like?.name;
-  if (like !== undefined && lane.score !== undefined) {
-    parts.push(`${percent(lane.score)} of its work is in ${like}.`);
   }
   if (lane.before !== undefined) {
     parts.push(`It goes on below the page: ${plural(lane.before, "older commit")} of its own.`);
@@ -371,7 +361,7 @@ function drawGraph(
   return svg;
 }
 
-/** The lane's label: name, ↑ahead ↓behind, its stage and state, the Like score; in columns. */
+/** The lane's label: name, ↑ahead ↓behind, its stage and state; in columns. */
 function laneLabel(graph: Graph, lane: Lane, index: number): HTMLDivElement {
   const label = element("div", ["lane-label", ...laneClasses(lane)].join(" "));
   label.dataset["lane"] = String(index);
@@ -392,67 +382,8 @@ function laneLabel(graph: Graph, lane: Lane, index: number): HTMLDivElement {
     stage.append(markSpan(stageMark(lane, branch)));
     facts.append(...stateMarks(lane, branch).map((mark) => markSpan(mark)));
   }
-  const score =
-    lane.score === undefined || graph.show.like === undefined ? "" : percent(lane.score);
-  label.append(name, counts, stage, facts, element("span", "lane-score", score));
+  label.append(name, counts, stage, facts);
   return label;
-}
-
-/** The name of the base a mark's side is on: this repository's, or the other's. */
-function sideBase(graph: Graph, mark: Mark): string {
-  return mark.side === "other" && graph.other !== undefined
-    ? graph.other.base.name
-    : graph.base.name;
-}
-
-/** A mark of `sundgren relate-repos` as a badge: short text, the meaning on hover. */
-function markBadge(graph: Graph, mark: Mark): HTMLSpanElement {
-  const other = graph.other?.base.name ?? "the other repository";
-  const base = sideBase(graph, mark);
-  const across = mark.side === "other" ? graph.base.name : other;
-  switch (mark.kind) {
-    case "copy-point": {
-      const who = mark.side === "other" ? (graph.other?.name ?? base) : base;
-      return badge(
-        "warn",
-        `${who} left here`,
-        `Copy point: ${base} left ${across} here, the last commit of its first-parent chain that ${across} has.`,
-      );
-    }
-    case "last-sync": {
-      return badge(
-        "good",
-        "last sync",
-        `The merge base of ${graph.base.name} and ${other}: the newest commit both have.`,
-      );
-    }
-    case "newest-shared": {
-      return badge(
-        "muted",
-        "newest shared",
-        "The newest commit both repositories have, on their bases or not.",
-      );
-    }
-    case "sync-merge": {
-      const count = mark.count ?? 0;
-      return badge(
-        "good",
-        `sync +${String(count)}`,
-        `Merged ${plural(count, "commit")} of ${across} into ${base}.`,
-      );
-    }
-  }
-}
-
-/** The marks on a commit, as badges in the label column. */
-function markBadges(graph: Graph, commit: Commit): HTMLSpanElement[] {
-  const marks = commit.marks ?? [];
-  if (marks.length === 0) {
-    return [];
-  }
-  const node = element("span", "mark-badges badges");
-  node.append(...marks.map((mark) => markBadge(graph, mark)));
-  return [node];
 }
 
 /** Refs on a commit that aren't drawn as lanes: tags, a remote that is only behind. */
@@ -513,7 +444,6 @@ function tableRow(
   const author = element("span", "author");
   const commit = commitAt.get(row);
   if (commit !== undefined) {
-    refs.append(...markBadges(graph, commit));
     node.dataset["oid"] = commit.oid;
     // Kept tall for a label, but by an author filtered out.
     node.classList.toggle("filtered", state.hiddenAuthors.has(commit.email));
@@ -537,7 +467,7 @@ function tableRow(
   return node;
 }
 
-/** A page of a file, for the stats: its outline and folded corner. */
+/** A page of a file, for the stats: its shape and folded corner. */
 function fileIcon(): SVGSVGElement {
   const icon = svgElement("svg", {
     class: "stat-icon",
@@ -665,7 +595,7 @@ function thinRows(graph: Graph): Set<number> {
 }
 
 function refsWidth(): number {
-  return (state.nameChars + COUNTS_CH + STAGE_CH + STATE_CH + SCORE_CH) * CH + LABEL_GAPS;
+  return (state.nameChars + COUNTS_CH + STAGE_CH + STATE_CH) * CH + LABEL_GAPS;
 }
 
 /** The labels with their name and counts only (the rest is in their hover text). */
@@ -946,19 +876,6 @@ function legend(graph: Graph): HTMLElement {
   if (graph.grid.cells.some((cell) => cell.node === "connector")) {
     node.append(legendItem(connectorSwatch(), "goes on in older history"));
   }
-  const marks = graph.commits.flatMap((commit) => commit.marks ?? []);
-  const meanings: readonly [MarkKind, string][] = [
-    ["copy-point", "copy point: where that base left the other"],
-    ["last-sync", "newest commit both bases have"],
-    ["newest-shared", "newest commit both repositories have"],
-    ["sync-merge", "merged commits of the other base"],
-  ];
-  for (const [kind, meaning] of meanings) {
-    const first = marks.find((mark) => mark.kind === kind);
-    if (first !== undefined) {
-      node.append(legendItem(markBadge(graph, first), meaning));
-    }
-  }
   return node;
 }
 
@@ -981,22 +898,13 @@ function showSelect(): HTMLLabelElement {
   for (const [value, text] of Object.entries(SHOW_TEXT)) {
     option(value, text);
   }
-  if (state.view.like !== undefined) {
-    option("like", `Like ${state.view.like}`);
-  }
-  option("pick", "Like a branch…");
   select.addEventListener("change", () => {
     const value = select.value;
-    if (value === "pick") {
-      // The extension asks which branch, then runs the map again.
-      select.value = state.view.show;
-      send({ type: "choose", control: "like" });
-    } else if (value !== "like" && isShowMode(value)) {
-      const { branches, commits, pins, hides } = state.view;
-      ask({ show: value, branches, commits, pins, hides });
-    } else if (state.view.like !== undefined) {
-      ask({ ...state.view, show: "like" });
+    if (!isShowMode(value)) {
+      return;
     }
+    const { branches, commits, pins, hides } = state.view;
+    ask({ show: value, branches, commits, pins, hides });
   });
   label.append(element("span", "control-label", "Show"), select);
   return label;
@@ -1244,8 +1152,8 @@ function authorList(graph: Graph): HTMLElement[] {
 
 /** `view` without its dates. */
 function withoutDates(view: View): View {
-  const { show, like, branches, commits, pins, hides } = view;
-  return { show, ...(like !== undefined && { like }), branches, commits, pins, hides };
+  const { show, branches, commits, pins, hides } = view;
+  return { show, branches, commits, pins, hides };
 }
 
 /** The date filter: presets, and a calendar to pick the first and last day. */

@@ -8,7 +8,6 @@ from typing import Any
 
 import jsonschema
 
-import demo_containment
 import demo_graph
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,35 +49,3 @@ def test_demo_graph(tmp_path: Path) -> None:
         lanes = {lane["branch"] for lane in view["graph"]["lanes"]}
         assert not lanes & set(view["hides"])
     assert {lane["kind"] for lane in ticked[-1]["graph"]["lanes"]} == {"reference"}
-
-
-def test_demo_containment(tmp_path: Path) -> None:
-    out = tmp_path / "containment-data.js"
-    demo_containment.write(out)
-    data = read(out, demo_containment.PREFIX)
-    branches = [demo_containment.TARGET, *demo_containment.BRANCHES]
-    # Every branch as target, comments ignored and counted, every other branch compared with it.
-    assert list(data["targets"]) == branches
-    for target, modes in data["targets"].items():
-        assert list(modes) == ["ignored", "counted"]
-        for results in modes.values():
-            assert [entry["branch"] for entry in results] == [b for b in branches if b != target]
-    # With every line, for the inspect page.
-    first = data["targets"]["dev"]["ignored"][0]["result"]
-    assert first["comments"] == "ignored" and "lines_found" in first["a_in_b"]
-
-    shown = data["targets"][data["target"]]["ignored"]
-    relations = {entry["branch"]: entry["result"]["relation"] for entry in shown}
-    assert relations == {
-        "frame-crc": "a-in-b",
-        "ringbuf-overwrite": "a-in-b",
-        "restructure-filters-and-crc": "a-in-b",
-        "docs-and-license-headers": "unrelated",
-        "dev-rebased": "same",
-        "csv-export-and-plots": "overlap",
-        **dict.fromkeys(demo_containment.UNRELATED, "unrelated"),
-        "fix-readme-typo": "empty",
-    }
-    counted = data["targets"]["dev"]["counted"]
-    headers = next(e for e in counted if e["branch"] == "docs-and-license-headers")
-    assert headers["result"]["a_in_b"]["containment"] > 0

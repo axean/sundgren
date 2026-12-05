@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "_ext"))
-# The demo generators (tools/demo_graph.py, demo_containment.py), run by the build.
+# The demo generator (tools/demo_graph.py), run by the build.
 sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 
 from sundgren_banner import main_banner, preview_banner, release_label
@@ -45,7 +45,7 @@ html_theme_options = {
     "page_layout": "compact",
     "github_url": "https://github.com/axean/sundgren",
     "nav_links": [
-        {"title": "Features", "url": "features"},
+        {"title": "History", "url": "history"},
         {"title": "Changelog", "url": "changelog"},
         # Filled in from environments.json by _static/environments.js (built from
         # editors/vscode/src/docs/environments.ts); these are the fallback.

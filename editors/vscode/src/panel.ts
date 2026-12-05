@@ -151,7 +151,7 @@ export class HistoryPanel {
     const webview = panel.webview;
     showPage(panel, extensionUri, {
       script: "webview.js",
-      styles: ["brand.css", "history.css", "containment.css"],
+      styles: ["brand.css", "history.css"],
       title: "History",
     });
     webview.onDidReceiveMessage((value: unknown) => {
@@ -189,10 +189,9 @@ export class HistoryPanel {
         break;
       }
       case "view": {
-        const { show, like, branches, commits, pins, hides, since, until } = message;
+        const { show, branches, commits, pins, hides, since, until } = message;
         this.handlers?.view({
           show,
-          ...(like !== undefined && { like }),
           branches,
           commits,
           pins,

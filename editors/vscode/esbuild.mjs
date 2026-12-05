@@ -1,7 +1,6 @@
-// Bundles the extension into dist/extension.js (Node), and the history, containment, inspect and
-// outline pages into dist/webview.js, containment.js, inspect.js and outline.js (browser), as in
-// Microsoft's "Bundling Extensions" guide. Also the docs site's scripts (src/docs/) into
-// dist/docs/, which the docs build copies. `--production` minifies and drops the source maps (used
+// Bundles the extension into dist/extension.js (Node), and the history page into dist/webview.js
+// (browser), as in Microsoft's "Bundling Extensions" guide. Also the docs site's scripts
+// (src/docs/) into dist/docs/, which the docs build copies. `--production` minifies and drops the source maps (used
 // by `vscode:prepublish`).
 import { execFileSync } from "node:child_process";
 import { accessSync, constants, cpSync, rmSync } from "node:fs";
@@ -64,7 +63,7 @@ const common = {
 };
 
 // The docs site's scripts: the demos' stand-ins for VS Code, and the Development menu.
-const DOCS = ["history-demo", "containment-demo", "inspect-demo", "environments"];
+const DOCS = ["history-demo", "environments"];
 
 await Promise.all([
   ...DOCS.map((name) =>
@@ -89,38 +88,6 @@ await Promise.all([
     external: ["vscode"],
     // The commit the extension is built from, for the panels' footer.
     define: { SUNDGREN_COMMIT: COMMIT },
-  }),
-  esbuild.build({
-    ...common,
-    entryPoints: ["src/webview/containment.ts"],
-    format: "iife",
-    platform: "browser",
-    target: "es2022",
-    outfile: "dist/containment.js",
-  }),
-  esbuild.build({
-    ...common,
-    entryPoints: ["src/webview/inspect.ts"],
-    format: "iife",
-    platform: "browser",
-    target: "es2022",
-    outfile: "dist/inspect.js",
-  }),
-  esbuild.build({
-    ...common,
-    entryPoints: ["src/webview/origin.ts"],
-    format: "iife",
-    platform: "browser",
-    target: "es2022",
-    outfile: "dist/origin.js",
-  }),
-  esbuild.build({
-    ...common,
-    entryPoints: ["src/webview/outline.ts"],
-    format: "iife",
-    platform: "browser",
-    target: "es2022",
-    outfile: "dist/outline.js",
   }),
   esbuild.build({
     ...common,

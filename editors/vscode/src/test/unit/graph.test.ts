@@ -25,17 +25,17 @@ function firstCell(graph: Fields): Fields {
 }
 
 describe("parseGraph", () => {
-  it("accepts a sundgren.graph/3 document", () => {
+  it("accepts a sundgren.graph/4 document", () => {
     assert.deepEqual(parseGraph(structuredClone(GRAPH)), GRAPH);
   });
 
   it("reads the schema's nulls as missing fields", () => {
     // As sundgren prints it: null where there is nothing.
     const lane = JSON.parse(
-      `{"family": null, "twin": null, "remote": null, "only": null, "score": null, "fork": null, "before": null}`,
+      `{"family": null, "twin": null, "remote": null, "only": null, "fork": null, "before": null}`,
     ) as Fields;
     const wire = changed((graph) => {
-      graph["show"] = JSON.parse(`{"mode": "local", "like": null}`) as Fields;
+      graph["show"] = JSON.parse(`{"mode": "local"}`) as Fields;
       Object.assign(first(graph, "lanes"), lane);
     });
     const parsed = parseGraph(wire);
@@ -47,33 +47,6 @@ describe("parseGraph", () => {
     assert.equal(before, 40);
     assert.equal(remote, "origin/main");
     assert.deepEqual(parsed.lanes[0], rest);
-  });
-
-  it("reads another repository and the marks on commits", () => {
-    const other = {
-      name: "upstream",
-      repository: "/up",
-      base: { name: "upstream/main", oid: "b".repeat(40) },
-      marks: [],
-    };
-    const marks = [{ kind: "sync-merge", side: "this", count: 2 }, { kind: "last-sync" }];
-    const parsed = parseGraph(
-      changed((graph) => {
-        graph["other"] = other;
-        first(graph, "commits")["marks"] = marks;
-      }),
-    );
-    assert.ok(parsed !== undefined);
-    assert.deepEqual(parsed.other, { name: "upstream", repository: "/up", base: other.base });
-    assert.deepEqual(parsed.commits[0]?.marks, marks);
-    const bad = changed((graph) => (first(graph, "commits")["marks"] = [{ kind: "fork" }]));
-    assert.equal(parseGraph(bad), undefined);
-  });
-
-  it("reads the like branch", () => {
-    const like = { name: "fix-x", oid: "a".repeat(40) };
-    const parsed = parseGraph(changed((graph) => (graph["show"] = { mode: "like", like })));
-    assert.deepEqual(parsed?.show, { mode: "like", like });
   });
 
   it("the fixture draws like the sketch", () => {
@@ -108,9 +81,9 @@ describe("parseGraph", () => {
     const broken: unknown[] = [
       undefined,
       [],
-      changed((graph) => (graph["schema"] = "sundgren.graph/2")),
+      changed((graph) => (graph["schema"] = "sundgren.graph/3")),
       changed((graph) => (graph["base"] = { name: "main", oid: "HEAD" })),
-      changed((graph) => (graph["show"] = { mode: "target", like: undefined })),
+      changed((graph) => (graph["show"] = { mode: "like" })),
       changed((graph) => (graph["page"] = { commits: 0, more: false })),
       changed((graph) => (graph["page"] = { commits: 50 })),
       changed((graph) => (graph["branches"] = ["main"])),

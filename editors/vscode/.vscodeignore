@@ -2,10 +2,6 @@
 **
 !dist/extension.js
 !dist/webview.js
-!dist/containment.js
-!dist/outline.js
-!dist/inspect.js
-!dist/origin.js
 !media/**
 !bundled/**
 !package.json
