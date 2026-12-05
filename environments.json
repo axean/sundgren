@@ -3,11 +3,11 @@
   {
    "path": "",
    "kind": "release",
-   "title": "v2.1.1",
-   "ref": "v2.1.1",
-   "sha": "168f047c5f23b4334f01f64b1fb2e6c999f99ca7",
-   "link": "https://github.com/axean/sundgren/releases/tag/v2.1.1",
-   "updated": "2026-11-07T18:47:05Z"
+   "title": "v3.0.0",
+   "ref": "v3.0.0",
+   "sha": "46805cdbd7d0882a5ee32a816e16e5f4b557b0a8",
+   "link": "https://github.com/axean/sundgren/releases/tag/v3.0.0",
+   "updated": "2026-12-05T23:02:17Z"
   },
   {
    "path": "main/",

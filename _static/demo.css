@@ -1,5 +1,5 @@
-/* The docs site's demos of the panels (docs/_static/demo/): what stands in for VS Code around
-   them, a branch picker and a link back from the inspect page. */
+/* The docs site's demo of the history panel (docs/_static/demo/): what stands in for VS Code
+   around it, and a branch picker. */
 
 .sg-picker-backdrop {
   position: fixed;
@@ -71,16 +71,4 @@
   background: var(--bg);
   font-size: 0.85em;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 18%, transparent);
-}
-
-.sg-back {
-  display: inline-block;
-  margin: 8px 12px 0;
-  color: var(--accent-text);
-  font-size: 0.9em;
-  text-decoration: none;
-}
-
-.sg-back:hover {
-  text-decoration: underline;
 }
