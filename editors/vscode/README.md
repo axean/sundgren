@@ -7,9 +7,8 @@ top: where each forked and merged, next to the commits in fixed columns. Show lo
 first, recent activity or your own, then tick or untick any in the Branches list. Filter by
 author and by date (a calendar). Quiet runs of commits are folded (click ×N). Click a commit's hash to open it on GitHub or GitLab (from the `origin` remote).
 Left of the hash: the files the commit changed, by kind, and the lines it added and removed.
-Each branch's label shows its stage (Draft, Steady, Budding, Done, ...) and its state: merged
-or not, how it stands against its remote branch, and whether it is checked out with uncommitted
-changes. The circled ? explains the symbols. The map redraws by itself when a branch moves.
+Each branch's label shows how far it is ahead of and behind the base. The map redraws by itself
+when a branch moves.
 
 ![The history panel](https://raw.githubusercontent.com/axean/sundgren/main/editors/vscode/images/history.png)
 

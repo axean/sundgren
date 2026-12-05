@@ -1,6 +1,6 @@
 // Messages between the extension and its pages. No VS Code, no DOM.
 
-import type { BranchState, CommitStat } from "./git.js";
+import type { CommitStat } from "./git.js";
 import { isShowMode, type Graph, type ShowMode } from "./graph.js";
 
 /** About the extension and the binary it runs, for the page's footer. */
@@ -23,7 +23,6 @@ export type ToPage =
       readonly view: View;
       /** How many more base commits "Load older" asks for. */
       readonly step: number;
-      readonly states: readonly BranchState[];
       readonly meta?: Meta;
       /** Where commit hashes open, e.g. `github.com`; plain text without it. */
       readonly host?: string;
@@ -33,9 +32,7 @@ export type ToPage =
   | { readonly type: "graph"; readonly graph: Graph }
   | { readonly type: "error"; readonly message: string }
   /** Stats of commits on the map, by oid; they come after the graph, and add up. */
-  | { readonly type: "stats"; readonly stats: Readonly<Record<string, CommitStat>> }
-  /** The branches' states again, after the repository changed. */
-  | { readonly type: "states"; readonly states: readonly BranchState[] };
+  | { readonly type: "stats"; readonly stats: Readonly<Record<string, CommitStat>> };
 
 /**
 What the history map shows: branches chosen by `show`, the first `branches` of them and `pins`,

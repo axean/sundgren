@@ -2,7 +2,7 @@
 // drawn from the grid of a sundgren.graph/4 document as SVG, beside a table of the commits.
 // Runs in the webview (a browser); bundled to dist/webview.js.
 
-import type { BranchState, CommitStat } from "../git.js";
+import type { CommitStat } from "../git.js";
 import {
   isShowMode,
   parseGraph,
@@ -13,16 +13,7 @@ import {
   type ShowMode,
 } from "../graph.js";
 import { type FromPage, type Meta, type Selection, type ToPage, type View } from "../messages.js";
-import { stageMark, stateMarks } from "../stage.js";
-import {
-  controlButton,
-  element,
-  footer,
-  legendHelp,
-  markSpan,
-  repositoryControl,
-  short,
-} from "./common.js";
+import { controlButton, element, footer, repositoryControl, short } from "./common.js";
 import { authorsOf, calendar, groups, lastDays, wholeDays } from "./filters.js";
 import { clock, dayKey, dayLabel, fileKinds, fileKindsText, formatTime } from "./format.js";
 import {
@@ -46,11 +37,9 @@ const CH = 7.2;
 /** Lane names get this many characters at least, and at most. */
 const NAME_MIN = 8;
 const NAME_MAX = 24;
-/** The label's other columns, in characters: ↑↓ counts, stage, state. */
+/** The label's counts column (↑↓), in characters, and the gap and padding around it. */
 const COUNTS_CH = 9;
-const STAGE_CH = 5;
-const STATE_CH = 7;
-const LABEL_GAPS = 4 * 8;
+const LABEL_EXTRA = 8 + 16;
 /** The stats column (9ch, 10px, 7ch, 7ch and their gaps in history.css), and what the rest of a
 row needs: the hash, the narrowest subject, the author, the gaps between columns and the map's
 margins. */
@@ -88,7 +77,6 @@ const state: {
   meta: Meta | undefined;
   /** Where commit hashes open, if they do. */
   host: string | undefined;
-  states: Map<string, BranchState>;
   graph: Graph | undefined;
   isRunning: boolean;
   progress: string;
@@ -117,7 +105,6 @@ const state: {
   step: 50,
   meta: undefined,
   host: undefined,
-  states: new Map<string, BranchState>(),
   graph: undefined,
   isRunning: false,
   progress: "",
@@ -361,7 +348,7 @@ function drawGraph(
   return svg;
 }
 
-/** The lane's label: name, ↑ahead ↓behind, its stage and state; in columns. */
+/** The lane's label: name, ↑ahead ↓behind; in columns. */
 function laneLabel(graph: Graph, lane: Lane, index: number): HTMLDivElement {
   const label = element("div", ["lane-label", ...laneClasses(lane)].join(" "));
   label.dataset["lane"] = String(index);
@@ -374,15 +361,7 @@ function laneLabel(graph: Graph, lane: Lane, index: number): HTMLDivElement {
     "lane-counts",
     lane.kind === "reference" ? "" : `↑${String(lane.ahead)} ↓${String(lane.behind)}`,
   );
-  // No branch data at all (the docs demo): no stages to tell, rather than all unclear.
-  const branch = state.states.get(lane.name);
-  const stage = element("span", "lane-stage");
-  const facts = element("span", "lane-state");
-  if (state.states.size > 0) {
-    stage.append(markSpan(stageMark(lane, branch)));
-    facts.append(...stateMarks(lane, branch).map((mark) => markSpan(mark)));
-  }
-  label.append(name, counts, stage, facts);
+  label.append(name, counts);
   return label;
 }
 
@@ -595,17 +574,12 @@ function thinRows(graph: Graph): Set<number> {
 }
 
 function refsWidth(): number {
-  return (state.nameChars + COUNTS_CH + STAGE_CH + STATE_CH) * CH + LABEL_GAPS;
-}
-
-/** The labels with their name and counts only (the rest is in their hover text). */
-function narrowRefsWidth(): number {
-  return (state.nameChars + COUNTS_CH) * CH + LABEL_GAPS / 4 + 16;
+  return (state.nameChars + COUNTS_CH) * CH + LABEL_EXTRA;
 }
 
 /**
 Drops the columns that don't fit the panel, so it never scrolls sideways: the author first, then
-the labels' extras, then the stats (body `data-fit` 1 to 3; the CSS has the columns of each).
+the stats (body `data-fit` 1 and 2; the CSS has the columns of each).
 */
 function fitColumns(): void {
   const room = document.documentElement.clientWidth;
@@ -613,7 +587,6 @@ function fitColumns(): void {
   const needs = [
     fixed + refsWidth() + STAT_WIDTH + AUTHOR_WIDTH + 6 * COLUMN_GAP,
     fixed + refsWidth() + STAT_WIDTH + 5 * COLUMN_GAP,
-    fixed + narrowRefsWidth() + STAT_WIDTH + 5 * COLUMN_GAP,
   ];
   const fit = needs.findIndex((need) => need <= room);
   document.body.dataset["fit"] = String(fit === -1 ? needs.length : fit);
@@ -638,9 +611,6 @@ function drawMap(graph: Graph): HTMLElement {
   const refs = Math.round(refsWidth());
   columns.setProperty("--refs-width", `${String(refs)}px`);
   columns.setProperty("--stat-width", `${String(STAT_WIDTH)}px`);
-  // Narrow panels: the labels keep their name and counts only.
-  const narrow = Math.round(narrowRefsWidth());
-  columns.setProperty("--refs-width-narrow", `${String(narrow)}px`);
   columns.setProperty("--name-width", `${String(Math.round(state.nameChars * CH))}px`);
   fitColumns();
   map.style.height = `${String(placed.height)}px`;
@@ -1392,13 +1362,7 @@ function header(): HTMLElement {
 function columnNames(): HTMLDivElement {
   const row = element("div", "columns");
   const refs = element("span", "refs");
-  refs.append(
-    element("span", "column-name", "Branch"),
-    element("span", "column-counts", "Counts"),
-    element("span", "column-stage", "Stage"),
-    element("span", "column-state", "State"),
-    legendHelp(),
-  );
+  refs.append(element("span", "column-name", "Branch"), element("span", "column-counts", "Counts"));
   row.append(
     element("span", "axis", "Time"),
     element("span", "graph-cell"),
@@ -1508,7 +1472,6 @@ function receive(message: ToPage): void {
       state.step = message.step;
       state.meta = message.meta;
       state.host = message.host;
-      state.states = new Map(message.states.map((branch) => [branch.name, branch]));
       state.graph = undefined;
       state.isRunning = false;
       state.error = undefined;
@@ -1558,10 +1521,6 @@ function receive(message: ToPage): void {
       for (const [oid, stat] of Object.entries(message.stats)) {
         state.stats.set(oid, stat);
       }
-      break;
-    }
-    case "states": {
-      state.states = new Map(message.states.map((branch) => [branch.name, branch]));
       break;
     }
   }

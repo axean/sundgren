@@ -1,7 +1,6 @@
-// Pieces of the history page: the footer, toolbar controls, marks. Runs in the webview.
+// Pieces of the history page: the footer and toolbar controls. Runs in the webview.
 
 import type { Meta } from "../messages.js";
-import { STAGE_LEGEND, STATE_LEGEND, type LegendRow, type Mark } from "../stage.js";
 
 const REPOSITORY_URL = "https://github.com/axean/sundgren";
 const AUTHOR = "Axel E. Andersson";
@@ -72,54 +71,4 @@ export function repositoryControl(
   const name = repository.split(/[\\/]/u).findLast((part) => part !== "") ?? repository;
   const help = `${repository}\nClick to pick another: an open folder's repository, one of its submodules, or the active file's.`;
   return [controlButton("Repository", name, help, onClick)];
-}
-
-/** A symbol, coloured by its tone, with its hover text. */
-export function markSpan(mark: Mark): HTMLSpanElement {
-  const node = element("span", `mark-${mark.tone}`, mark.text);
-  node.title = mark.help;
-  return node;
-}
-
-/** A legend section: its title, what the column says, then each symbol, its name and meaning. */
-function legendSection(title: string, intro: string, rows: readonly LegendRow[]): HTMLElement {
-  const section = element("div", "legend-section");
-  const table = element("table", "legend");
-  for (const row of rows) {
-    const symbol = element("td", "legend-mark");
-    symbol.append(markSpan({ text: row.text, help: row.name, tone: row.tone }));
-    const line = element("tr", "");
-    line.append(
-      symbol,
-      element("td", "legend-name", row.name),
-      element("td", "legend-summary", row.summary),
-    );
-    table.append(line);
-  }
-  section.append(element("p", "legend-title", title), element("p", "help-intro", intro), table);
-  return section;
-}
-
-/** A circled ? that shows, on hover or click, what each Stage and State symbol means. */
-export function legendHelp(): HTMLSpanElement {
-  const cell = element("span", "column-help");
-  const mark = element("span", "help-mark", "?");
-  mark.tabIndex = 0;
-  mark.setAttribute("aria-label", "What the Stage and State marks mean");
-  const card = element("div", "help-card");
-  card.append(
-    legendSection(
-      "Stage",
-      "Where the branch is in its life, from whether it is merged into the base and how it stands against its remote branch. Hover a symbol in a label for its exact case.",
-      STAGE_LEGEND,
-    ),
-    legendSection(
-      "State",
-      "The facts the stage is made from, always in three slots: merged into the base, the remote branch, the work tree.",
-      STATE_LEGEND,
-    ),
-  );
-  mark.append(card);
-  cell.append(mark);
-  return cell;
 }

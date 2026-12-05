@@ -15,7 +15,7 @@
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
 
 sundgren is a git history viewer: a map of a repository's branches around a base branch, newest
-on top, with each branch's stage and state.
+on top.
 
 - **VS Code extension**: **sundgren: Show History**. On the
   [Marketplace](https://marketplace.visualstudio.com/items?itemName=axean.sundgren).

@@ -2,13 +2,7 @@
 // theme, and a branch picker like VS Code's quick pick. The demos run the extension's page scripts
 // in an iframe of the site, with data made by the docs build (tools/demo_*.py).
 
-import {
-  parseBranchStates,
-  parseChanges,
-  parseNumstats,
-  type BranchState,
-  type CommitStat,
-} from "../git-output.js";
+import { parseNumstats, type CommitStat } from "../git-output.js";
 
 /** The history demo's data (graph.js). */
 export interface DemoGraphs {
@@ -26,43 +20,21 @@ Git's output for a demo repository, recorded by the docs build with the same com
 extension runs, so the demo parses it with the extension's own parsers.
 */
 export interface RecordedGit {
-  /** `git for-each-ref` with the branch state format. */
-  readonly states: string;
-  /** `git status --porcelain` of each work tree a branch is checked out in. */
-  readonly status: Readonly<Record<string, string>>;
   /** `git log --raw --numstat` of the demo's commits, for their stats. */
-  readonly numstat?: string;
-}
-
-/** The branches' states, as the extension makes them: with their work trees' changes. */
-export function recordedStates(git: RecordedGit): BranchState[] {
-  return parseBranchStates(git.states).map((branch) => {
-    const status = branch.worktree === undefined ? undefined : git.status[branch.worktree];
-    return status === undefined ? branch : { ...branch, changes: parseChanges(status) };
-  });
+  readonly numstat: string;
 }
 
 /** The commits' stats, by oid. */
 export function recordedStats(git: RecordedGit): Record<string, CommitStat> {
-  return Object.fromEntries(parseNumstats(git.numstat ?? ""));
+  return Object.fromEntries(parseNumstats(git.numstat));
 }
 
 function parseRecordedGit(value: unknown): RecordedGit | undefined {
   if (!isObject(value)) {
     return undefined;
   }
-  const { states, status, numstat } = value;
-  if (typeof states !== "string" || !isObject(status)) {
-    return undefined;
-  }
-  const texts = Object.entries(status).filter(
-    (entry): entry is [string, string] => typeof entry[1] === "string",
-  );
-  return {
-    states,
-    status: Object.fromEntries(texts),
-    ...(typeof numstat === "string" && { numstat }),
-  };
+  const { numstat } = value;
+  return typeof numstat === "string" ? { numstat } : undefined;
 }
 
 /** A view made in advance: the arguments it was made with, and sundgren's graph JSON. */
