@@ -2,7 +2,7 @@
   "name": "sundgren",
   "displayName": "sundgren",
   "description": "A git history viewer: a map of a repository's branches around a base branch",
-  "version": "2.1.1",
+  "version": "3.0.0",
   "publisher": "axean",
   "license": "Apache-2.0",
   "icon": "icon.png",
