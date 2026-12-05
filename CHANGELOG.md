@@ -10,8 +10,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - sundgren is a git history viewer only: **sundgren: Show History** in VS Code, `sundgren graph`
-  on the command line. The status bar tree opens Show History.
-- `sundgren graph --format json` prints `sundgren.graph/4`.
+  on the command line. The status bar tree opens Show History ([#57]).
+- `sundgren graph --format json` prints `sundgren.graph/4` ([#57]).
+- Docs: the site opens on the History page ([#57]).
 
 ## [2.1.1] - 2026-11-07
 
@@ -136,3 +137,4 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 [#50]: https://github.com/axean/sundgren/pull/50
 [#51]: https://github.com/axean/sundgren/pull/51
 [#53]: https://github.com/axean/sundgren/pull/53
+[#57]: https://github.com/axean/sundgren/pull/57
