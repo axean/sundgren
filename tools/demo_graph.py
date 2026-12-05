@@ -151,9 +151,9 @@ def build(path: Path) -> None:
     r.git("branch", "-q", "-D", "themes")
     r.switch("search")
 
-    # Upstreams, for the branches' stages: origin is never fetched, its refs are set above. main
-    # is a commit ahead, search ahead, export behind; docs was merged and its remote branch
-    # deleted; panel was merged and its remote branch kept; themes is only on origin.
+    # Upstreams, so local branches pair with their remote ones: origin is never fetched, its refs
+    # are set above. main is a commit ahead, search ahead, export behind; docs was merged and its
+    # remote branch deleted; panel was merged and its remote branch kept; themes is only on origin.
     r.git("remote", "add", "origin", "https://example.com/viewer.git")
     r.git("update-ref", "refs/remotes/origin/panel", "panel")
     for name in ("main", "search", "export", "docs", "panel"):
@@ -171,10 +171,6 @@ def sundgren_graph(repo: str, *args: str) -> dict[str, Any]:
     graph: dict[str, Any] = json.loads(out)
     graph["repository"] = "/demo"
     return graph
-
-
-# The work tree as the demo shows it, instead of the temporary directory.
-WORKTREE = "~/code/viewer"
 
 
 def demo_graphs() -> dict[str, Any]:
@@ -216,11 +212,8 @@ def demo_graphs() -> dict[str, Any]:
                 add(mode, PAGE, [name])
                 add(mode, PAGE, [n for n in names if n != name])
             add(mode, PAGE, names)
-        # Uncommitted work in the demo's work tree, for its state.
-        (Path(tmp) / "search.md").write_text("Search: case-insensitive\n", "utf-8")
         oids = sorted({c["oid"] for v in views for c in v["graph"]["commits"]})
-        real = os.path.realpath(tmp)
-        git = demo_git.recorded(tmp, {tmp: WORKTREE, real: WORKTREE}, oids)
+        git = demo_git.recorded(tmp, oids)
     return {"page": PAGE, "days": days, "graphs": views, "git": git}
 
 

@@ -8,7 +8,6 @@ import * as vscode from "vscode";
 
 import { parseGraph, type Graph, type ShowMode } from "./graph.js";
 import {
-  branchStates,
   branches,
   commitLinks,
   commitStats,
@@ -518,7 +517,6 @@ async function showHistory(
         }
         if ((await run(current, true)) !== undefined) {
           fingerprint = now;
-          panel.post({ type: "states", states: await branchStates(repository) });
         }
       } finally {
         isPolling = false;
@@ -537,7 +535,6 @@ async function showHistory(
     base,
     view: first,
     step: historyPage(),
-    states: await branchStates(repository),
     meta: await meta(context, binary),
     ...(links !== undefined && { host: links.host }),
   });
