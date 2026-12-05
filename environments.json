@@ -17,6 +17,16 @@
    "sha": "46805cdbd7d0882a5ee32a816e16e5f4b557b0a8",
    "link": "https://github.com/axean/sundgren/commits/main",
    "updated": "2026-12-05T22:59:31Z"
+  },
+  {
+   "path": "pr-preview/pr-64/",
+   "kind": "pr",
+   "number": 64,
+   "title": "Branches list follows the Authors filter",
+   "ref": "branches-follow-authors",
+   "sha": "7effc6c3e755d1a81963c2e79326be33989f0cd2",
+   "link": "https://github.com/axean/sundgren/pull/64",
+   "updated": "2026-12-05T23:36:12Z"
   }
  ]
 }
