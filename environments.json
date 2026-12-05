@@ -17,16 +17,6 @@
    "sha": "46805cdbd7d0882a5ee32a816e16e5f4b557b0a8",
    "link": "https://github.com/axean/sundgren/commits/main",
    "updated": "2026-12-05T22:59:31Z"
-  },
-  {
-   "path": "pr-preview/pr-63/",
-   "kind": "pr",
-   "number": 63,
-   "title": "Extension README: short",
-   "ref": "short-readme",
-   "sha": "dd62c054efd73fd06a5d44909edbc5b53f9e00bb",
-   "link": "https://github.com/axean/sundgren/pull/63",
-   "updated": "2026-12-05T23:09:09Z"
   }
  ]
 }
