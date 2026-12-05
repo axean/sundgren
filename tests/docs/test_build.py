@@ -49,7 +49,8 @@ def test_strict_build(tmp_path: Path) -> None:
         "graph.js",
         "webview.js",
     }
-    assert 'src="_static/demo/index.html"' in (out / "history.html").read_text()
+    assert 'src="_static/demo/index.html"' in html
+    assert "url=index.html" in (out / "history.html").read_text()
     assert 'data-site-root="https://axean.github.io/sundgren/"' in html
     assert (out / "_static" / "environments.js").is_file()
     assert 'id="sg-environments"' in (out / "development.html").read_text()

@@ -73,36 +73,12 @@ html.dark {
   text-decoration-color: var(--rose);
 }
 
-/* Hero logo under the page title; the h1 stays for the document title but is hidden visually. */
-.sg-hero {
-  margin: 0 0 1.75rem;
-}
-.sg-hero img {
-  width: min(420px, 100%);
-  height: auto;
-}
-.yue img.sg-hero-dark,
-html.dark .yue img.sg-hero-light {
-  display: none;
-}
-html.dark .yue img.sg-hero-dark {
-  display: inline;
-}
-
 /* Note callouts use the brand accent instead of the theme's blue. */
 .yue .admonition.note {
   --color-1: var(--color-surface-accent);
   --color-2: var(--accent-a3);
   --color-3: var(--accent-9);
   --color-4: var(--accent-a11);
-}
-.yue h1:has(+ .sg-hero) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Build markers (docs/_ext/sundgren_banner.py). A preview's banner uses the theme's own
@@ -133,7 +109,7 @@ html.dark .yue img.sg-hero-dark {
   color: var(--sy-c-link-hover);
 }
 
-/* The history panel demo (history.md). */
+/* The history panel demo (index.md). */
 .sg-demo {
   display: block;
   width: 100%;

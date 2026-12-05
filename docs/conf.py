@@ -34,6 +34,8 @@ html_baseurl = "https://axean.github.io/sundgren/"
 # style/ (brand.css, the panels' and the site's stylesheets, fonts) is shared with the VS Code
 # extension; its files land in _static/ next to these.
 html_static_path = ["_static", "../style"]
+# Files served as they are: history.html sends the old History page's address to the start page.
+html_extra_path = ["_extra"]
 templates_path = ["_templates"]
 html_copy_source = False
 html_show_sourcelink = False
@@ -45,7 +47,7 @@ html_theme_options = {
     "page_layout": "compact",
     "github_url": "https://github.com/axean/sundgren",
     "nav_links": [
-        {"title": "History", "url": "history"},
+        {"title": "History", "url": "index"},
         {"title": "Changelog", "url": "changelog"},
         # Filled in from environments.json by _static/environments.js (built from
         # editors/vscode/src/docs/environments.ts); these are the fallback.
